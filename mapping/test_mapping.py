@@ -94,6 +94,10 @@ class MappingTests(unittest.TestCase):
             call(4, res_mime="application/json", res_json={}),
             call(5, res_text='<partial-response><error/></partial-response>', **command),
             call(6, res_text=partial.replace('id="result"', 'id="unrelated"'), **command),
+            call(7, res_mime="application/json", res_json={"value": 42}, resource_type="fetch"),
+            call(8, res_mime="application/json", res_json={"value": 42}, req_headers={"sec-purpose": "prefetch;prerender"}),
+            call(9, res_mime="application/json", res_json={"value": 42}, resource_type="xhr",
+                 trigger={"source": "target", "kind": "click", "action_index": 1}),
         ]
         actions = ["Inspect records"]
         asked = set()
@@ -108,11 +112,49 @@ class MappingTests(unittest.TestCase):
         with patch.object(deciders, "ask_openai_trace", side_effect=answer):
             decisions, failures = mapper.trace_decisions(calls, "", actions, origin)
         self.assertEqual(failures, 0)
-        self.assertEqual([d["critical"] for d in decisions], [0.7, 0.85, 0.7, 0.7, 0, 0, 0])
+        self.assertEqual([d["critical"] for d in decisions], [0.7, 0.85, 0.7, 0.7, 0, 0, 0, 0, 0, 0.7])
         self.assertEqual([decisions[i]["field_sources"]["critical"]["reason"] for i in range(4)],
                          ["observed_result", "observed_command", "observed_result", "observed_result"])
         self.assertTrue(all(f"r{i}_business_action" in asked for i in range(len(calls))))
-        self.assertEqual({q for q in asked if q.endswith("_critical")}, {"r4_critical", "r5_critical", "r6_critical"})
+        self.assertEqual({q for q in asked if q.endswith("_critical")}, {f"r{i}_critical" for i in range(4, 9)})
+
+    def test_trace_protects_json_with_inputs_shared_by_the_same_document_form(self):
+        origin = "https://example.test"
+        page = origin + "/entry?record=9134"
+        common = dict(run=0, referer=page, status=200, req_headers={"x-requested-with": "XMLHttpRequest"}, res_hdr={},
+                      req_body=None, res_text="", ui_action=None, prev=None, next=None, depends_on=[], polling=False,
+                      sends_secret=False, html_evidence={})
+        lookup = dict(common, method="GET", path="/quote", res_mime="application/json", res_json={"value": 42})
+        submit = dict(common, method="POST", path="/entry", url=page, req_kind="form",
+                      req_body={"quantity": "5200", "reference": "45-601", "record": "9134"},
+                      res_mime="text/html", res_json=None, resource_type="document")
+        calls = [
+            dict(lookup, url=origin + "/quote?quantity=5200"),
+            dict(lookup, url=origin + "/quote/45601?at=2026-01-01", path="/quote/{id}"),
+            dict(lookup, url=origin + "/quote?record=9134", resource_type="fetch"),
+            dict(lookup, url=origin + "/quote?p=5200", req_headers={"sec-purpose": "prefetch"}, resource_type="fetch"),
+            dict(lookup, url=origin + "/quote?quantity=5200", referer=origin + "/other"),
+            submit,
+            dict(lookup, url=origin + "/quote?quantity=5200"),
+            dict(submit, method="GET", req_kind=None, req_body=None, url=origin + "/new"),
+            submit,
+        ]
+        calls = [dict(c, idx=i) for i, c in enumerate(calls)]
+        requested = set()
+
+        def answer(body, actions, roles, verbs, cache_dir):
+            requested.update(q["name"] for q in body["questions"])
+            return deciders.read_openai_trace({"answers": [
+                {"name": f"r{i}_critical", "type": "predicate", "probability": 0} for i in (0, 1, 2, 3, 4, 6)
+            ]}, body, actions, roles, verbs)
+
+        mapper.response_context(calls)
+        with patch.object(deciders, "ask_openai_trace", side_effect=answer):
+            decisions, failures = mapper.trace_decisions(calls, "", [], origin)
+        self.assertEqual(failures, 0)
+        self.assertEqual([decisions[i]["critical"] for i in (0, 1, 2, 3, 4, 6)], [0.7, 0.7, 0, 0, 0, 0])
+        self.assertEqual(requested & {f"r{i}_critical" for i in (0, 1, 2, 3, 4, 6)},
+                         {"r2_critical", "r3_critical", "r4_critical", "r6_critical"})
 
     def test_openai_payload_contains_bounded_changed_content_and_capture_evidence(self):
         def table(value):
@@ -155,11 +197,18 @@ class MappingTests(unittest.TestCase):
         with patch.object(deciders, "ask", return_value={"role": "business_read", "critical": 0.91, "fields": {"role": {}, "critical": {}}}):
             self.assertEqual(mapper.decide_with("openai", call, "", [], "example.com")["role"], "business_read")
         self.assertEqual(mapper.decide_with("rules", call, "", [], "example.com")["role"], "form_page")
-        selection = dict(call, method="POST", req_body={"scope": "paid"}, selection_query=True, html_evidence={})
+        selection = dict(call, method="POST", req_body={"scope": "paid"}, selection_query=True, ui_filter=True,
+                         html_evidence={})
         with patch.object(deciders, "ask", return_value={"critical": 0.1, "fields": {"critical": {}}}):
             result = mapper.decide_with("openai", selection, "", [], "example.com")
         self.assertEqual(result["critical"], 0.7)
         self.assertEqual(result["field_sources"]["critical"]["reason"], "selection_result")
+        save = dict(selection, ui_filter=False, req_body={"scope": "paid", "confirm": "1"})
+        self.assertEqual(mapper.decide_with("rules", save, "", [], "example.com")["role"], "business_read")
+        with patch.object(deciders, "ask", return_value={"role": "business_write", "verb": "update",
+                                                         "fields": {"role": {}, "verb": {}}}):
+            result = mapper.decide_with("openai", save, "", [], "example.com")
+        self.assertEqual((result["role"], result["verb"]), ("business_write", "update"))
 
     def test_evidence_names_fall_back_per_field_and_reuse_cache(self):
         evidence = {"action": "Read annual rates", "path": "/reports/rate{route_value}.html",
@@ -316,6 +365,16 @@ class MappingTests(unittest.TestCase):
         self.assertEqual((step["har_index"], step["response"]["mime"]), (0, "application/zip"))
         self.assertFalse(any(s["har_index"] == 3 for op in replay["operations"].values() for s in op["steps"]))
 
+    def test_distinct_report_redirects_keep_inputs_when_they_share_a_download(self):
+        sources = [("GET", f"/report?id={i}", None, 302, "text/html", "", {"Location": "/file"}, None)
+                   for i in (17, 22)]
+        dest = ("GET", "/file", None, 200, "application/pdf", "", {}, None)
+        replay, decisions = self.map_fixture([sources[0], dest, sources[1], dest])
+        self.assertEqual([decisions[i]["critical"] for i in (0, 2)], [True, True])
+        self.assertTrue(any("id" in op["inputs"] for op in replay["operations"].values()))
+        _, overlapped = self.map_fixture([*sources, dest, dest])
+        self.assertEqual([overlapped[i]["critical"] for i in (0, 1)], [False, False])
+
     def test_lookup_text_is_a_result_even_when_autocomplete_consumes_hidden_state(self):
         form = '<form><input name="search"><input type="hidden" name="csrf" value="nonce123">'
         requests = [
@@ -351,6 +410,31 @@ class MappingTests(unittest.TestCase):
             call["form_state_only"] = mapper.form_state_only(call, {"state"})
             with self.subTest(role=role):
                 self.assertEqual(mapper.baseline(call, [])["role"], role)
+
+    def test_form_state_provider_with_changed_prose_reaches_openai(self):
+        form = '<form><input name="entry"><input type="hidden" name="state" value="nonce"></form>'
+        base = dict(run=0, url="https://example.com/lookup", path="/lookup", method="GET", status=200,
+                    referer=None, req_body=None, req_headers={}, res_hdr={}, res_mime="text/html", res_json=None,
+                    sends_secret=False, ui_action=None, prev=None, next=None, depends_on=[], polling=False,
+                    resource_type="document", res_text=form + "<p>Choose an entry.</p>")
+        for changed in (False, True):
+            page = dict(base)
+            result = dict(base, url=base["url"] + "?id=17", referer=base["url"])
+            if changed:
+                result["res_text"] = form + "<p>The account has a credit of 42.</p>"
+            for call in (page, result):
+                call["html_evidence"] = mapper.html_evidence(call, "Check balance")
+            result["form_state_only"] = mapper.form_state_only(result, {"state"})
+            self.assertTrue(result["form_state_only"])
+            mapper.response_context([page, result])
+            self.assertEqual(mapper.decide_with("rules", result, "", [], "example.com")["role"], "form_page")
+            with patch.object(deciders, "ask", return_value={"role": "business_read", "critical": 0.91,
+                                                             "fields": {"role": {}, "critical": {}}}) as ask:
+                decision = mapper.decide_with("openai", result, "Check balance", [], "example.com")
+            self.assertEqual(ask.call_count, int(changed))
+            self.assertEqual(decision["role"], "business_read" if changed else "form_page")
+            if changed:
+                self.assertEqual(ask.call_args.args[1]["result_assessment"], "uncertain")
 
     def test_query_without_response_evidence_does_not_ground_a_business_read(self):
         call = dict(method="GET", url="https://example.com/records?id=89", status=200, res_hdr={},

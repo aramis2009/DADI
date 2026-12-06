@@ -729,6 +729,11 @@ def successful(c):
     return 200 <= (c["status"] or 0) < 300
 
 
+def redirected_method(c):
+    return ("GET" if c["status"] == 303 and c["method"] != "HEAD" or
+            c["status"] in (301, 302) and c["method"] == "POST" else c["method"])
+
+
 def redirect_chain(calls, start):
     chain = []
     i = start
@@ -738,23 +743,44 @@ def redirect_chain(calls, start):
         target = capture_url(source["res_hdr"].get("location"), source["url"])
         if not origin or not target or target[:3] != origin[:3]:
             return []
-        method = source["method"]
-        if (source["status"] == 303 and method != "HEAD") or (source["status"] in (301, 302) and method == "POST"):
-            method = "GET"
+        method = redirected_method(source)
+        scope = source["run"], source.get("capture_pass")
+
+        def same_scope(c):
+            return (c["run"], c.get("capture_pass")) == scope
+
+        def producer(c):
+            return (c["status"] in (301, 302, 303, 307, 308) and redirected_method(c) == method and
+                    capture_url(c["res_hdr"].get("location"), c["url"]) == target)
+
+        def destination(c, url):
+            return c["method"] == method and url == target
+
         candidates = []
+        boundary = len(calls)
         for j in range(i + 1, len(calls)):
             candidate = calls[j]
-            if (candidate["run"], candidate.get("capture_pass")) != (source["run"], source.get("capture_pass")):
+            if not same_scope(candidate):
                 continue
             url = capture_url(candidate["url"])
-            if candidate["method"] == method and url == target:
+            if producer(candidate):
+                boundary = min(boundary, j)
+            if destination(candidate, url):
                 candidates.append(j)
             elif candidate["method"] == source["method"] and url == origin:
                 break
         referred = [j for j in candidates if capture_url(calls[j].get("referer")) == origin]
-        matches = referred or candidates
+        matches = referred or [j for j in candidates if j < boundary]
         if len(matches) != 1:
             return []
+        if not referred:
+            for earlier in reversed(calls[:i]):
+                if not same_scope(earlier):
+                    continue
+                if destination(earlier, capture_url(earlier["url"])):
+                    break
+                if producer(earlier):
+                    return []
         i = matches[0]
         chain.append(i)
     return chain if successful(calls[i]) else []
@@ -995,8 +1021,9 @@ def response_context(calls, credentials=()):
             continue
         trigger = c.get("trigger") or {}
         submitted = c["method"] != "GET" or trigger.get("kind") == "submit" or trigger.get("source") == "submit_control"
+        scoped_lookup = bool(c.get("form_state_only") and url[-1])
         prep = (pages.get((c["run"], referrer)) if referrer and referrer[:3] == url[:3] and
-                (submitted or referrer[:-1] == url[:-1]) else None)
+                (submitted or scoped_lookup or referrer[:-1] == url[:-1]) else None)
         prep = prep or pages.get((c["run"], url)) or pages.get((c["run"], url[:-1]))
         blocks = result_blocks(c["res_text"])
         rows = Counter(tuple(row) for group in result_rows(c["res_text"]).values() for row in group)
@@ -1008,6 +1035,8 @@ def response_context(calls, credentials=()):
             old_blocks, old_rows, old_fields = prep
             old_text = {value for _, value in old_blocks}
             changed = [value for value in content if value not in old_text]
+            if scoped_lookup and any(kind == "p" and value not in old_text for kind, value in blocks):
+                context["changed_prose"] = True
             context["result_diff"] = {"rows_added": sum((rows - old_rows).values()),
                                       "rows_removed": sum((old_rows - rows).values()),
                                       "fields_changed": [clip(k, 80) for k in sorted(fields.keys() | old_fields.keys())
@@ -1026,10 +1055,12 @@ def response_context(calls, credentials=()):
 
 def uncertain_result(c, role):
     evidence = c.get("html_evidence", {})
+    if selection_effect_uncertain(c):
+        return True
     return bool(c.get("response_context", {}).get("result_excerpt") and not (
         c.get("selection_query") or c.get("selection_default") or c.get("record_links_from") or
         c.get("linked_records_followed") or evidence.get("filter_result") or
-        evidence.get("document_index") or c.get("form_state_only") or c.get("command_effect")
+        evidence.get("document_index") or (c.get("form_state_only") and not changed_prose(c)) or c.get("command_effect")
     ) and (role == "form_page" or c["method"] == "GET" and role == "business_read" and evidence.get("has_form")))
 
 
@@ -1076,15 +1107,23 @@ def fallback(c, business_actions, reason):
     return out
 
 
-def decision_skip(c):
+def changed_prose(c):
+    return c.get("response_context", {}).get("changed_prose", False)
+
+
+def selection_effect_uncertain(c):
+    return bool(c.get("selection_query") and not c.get("ui_filter"))
+
+
+def decision_skip(c, decider=None):
     return ("polling" if c["polling"] else "read_redirect" if read_redirect(c) else
-            "form_state_only" if c.get("form_state_only") else
+            "form_state_only" if c.get("form_state_only") and not (decider == "openai" and changed_prose(c)) else
             "unsuccessful_html" if c["method"] in ("GET", "HEAD") and "html" in c["res_mime"] and not successful(c) else None)
 
 
 def decide_with(decider, c, task, business_actions, site, cache_dir=None):
     """The decider answers; any question it declines (or answers out of range) keeps the baseline answer."""
-    reason = decision_skip(c)
+    reason = decision_skip(c, decider)
     out = fallback(c, business_actions, reason or "rules_requested")
     if decider == "rules" or reason:
         return out
@@ -1137,7 +1176,38 @@ def rendered_command(c):
                    text, re.S))
 
 
-def observed_result(c, role, verb, rendered, command_providers):
+def form_input_value(value):
+    return re.sub(r"[ .-]", "", value) if re.fullmatch(r"[0-9]+(?:[ .-][0-9]+)+", value) else value
+
+
+def shares_form_input(calls, i, referrer):
+    c = calls[i]
+    inherited = {form_input_value(v) for v in referrer[3].split("/")}
+    inherited.update(form_input_value(v) for _, v in parse_qsl(referrer[-1]))
+    inputs = {form_input_value(v) for k, v in request_values(c)
+              if k.startswith(("query.", "path.")) and v not in (U.USER_MARK, U.SECRET_MARK)}
+    inputs = {v for v in inputs - inherited if len(v) >= 4 and v.lower() not in ("true", "false", "null", "none")}
+    if not inputs:
+        return False
+    for j in range(i + 1, len(calls)):
+        candidate = calls[j]
+        if candidate["run"] != c["run"]:
+            break
+        if candidate.get("capture_pass") != c.get("capture_pass"):
+            continue
+        if (candidate["method"] == "POST" and candidate.get("req_kind") in ("form", "multipart") and
+                successful(candidate) and capture_url(candidate.get("referer")) == referrer and
+                any(form_input_value(v) in inputs for _, v in U.leaf_values(candidate["req_body"]))):
+            return True
+        if candidate.get("resource_type") == "document" or (candidate["method"] == "GET" and successful(candidate) and
+                "html" in candidate["res_mime"].lower() and candidate.get("resource_type") not in ("xhr", "fetch") and
+                candidate["req_headers"].get("x-requested-with", "").lower() != "xmlhttprequest"):
+            break
+    return False
+
+
+def observed_result(calls, pos, role, verb, rendered, command_providers):
+    c = calls[pos]
     if not successful(c) or role not in ("business_read", "business_write"):
         return None
     if rendered and c["command_effect"] == verb:
@@ -1145,7 +1215,8 @@ def observed_result(c, role, verb, rendered, command_providers):
     if role != "business_read":
         return None
     html = c["html_evidence"]
-    if (c.get("record_links_from") or c.get("linked_records_followed") or c.get("selection_query") or
+    if (c.get("record_links_from") or c.get("linked_records_followed") or
+            (c.get("selection_query") and not selection_effect_uncertain(c)) or
             c.get("selection_default") or html.get("filter_result") or html.get("document_index")):
         return "observed_result"
     url, referrer = capture_url(c["url"]), capture_url(c.get("referer"))
@@ -1154,8 +1225,13 @@ def observed_result(c, role, verb, rendered, command_providers):
     if c["idx"] in command_providers and html.get("task_result"):
         return "observed_result"
     mime = c["res_mime"].partition(";")[0].strip().lower()
+    headers = c["req_headers"]
+    prefetch = any(re.search(r"\bprefetch\b", headers.get(header, ""), re.I) for header in ("sec-purpose", "purpose"))
+    async_fetch = c.get("resource_type") in ("fetch", "xhr") or headers.get("x-requested-with", "").lower() == "xmlhttprequest"
+    targeted = c.get("ui_filter") or (c.get("trigger") or {}).get("source") in ("target", "submit_control")
     if referrer and referrer[:3] == url[:3] and (file_response(c) or
-            mime == "application/json" and isinstance(c["res_json"], (dict, list)) and c["res_json"]):
+            mime == "application/json" and isinstance(c["res_json"], (dict, list)) and c["res_json"] and
+            not prefetch and (not async_fetch or targeted or shares_form_input(calls, pos, referrer))):
         return "observed_result"
     return None
 
@@ -1172,11 +1248,12 @@ def trace_decisions(calls, task, actions, site, cache_dir=None, dump=None, execu
         trace, targets, states = [], [], {}
         for c in window:
             index = c["idx"]
-            reason = decision_skip(c)
+            reason = decision_skip(c, "openai")
             out = fallback(c, actions, reason or "rules_requested")
             decisions.append(out)
             role = out["role"]
-            observed = observed_result(c, role, out["verb"], index in rendered, command_providers)
+            pos = start + len(trace)
+            observed = observed_result(calls, pos, role, out["verb"], index in rendered, command_providers)
             fields = [f for f in D.field_names(actions) if not reason and (not observed or f == "business_action")]
             summary = {"index": index, "run": c["run"], "method": c["method"], "route": c["path"][:160], "status": c["status"]}
             if c.get("record_links_from"):
@@ -1189,7 +1266,6 @@ def trace_decisions(calls, task, actions, site, cache_dir=None, dump=None, execu
                 state = request_state(c, "openai", role)
                 if observed:
                     state.pop("result_assessment", None)
-                pos = start + len(trace)
                 prep = page_for(calls, pos) if c["method"] != "GET" or state["request"]["query"] else None
                 if prep is not None and calls[prep]["run"] == c["run"]:
                     submitted = set(state["request"]["query"]) | (set(state["request"]["body"]) if isinstance(state["request"]["body"], dict) else set())

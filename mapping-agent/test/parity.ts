@@ -216,9 +216,25 @@ function writeGeneralistResults(dir: string) {
     [48, "POST", "/records", 200, "text/xml",
       '<partial-response><error/></partial-response>',
       "javax.faces.partial.ajax=true&javax.faces.source=box%3AbtnUpdate&javax.faces.partial.render=result"],
+    [49, "GET", "/report?id=17", 302, html, "", undefined, undefined, "document", { Location: "/file" }],
+    [50, "GET", "/file", 200, "application/pdf", ""],
+    [51, "GET", "/report?id=22", 302, html, "", undefined, undefined, "document", { Location: "/file" }],
+    [52, "GET", "/file", 200, "application/pdf", ""],
+    [53, "GET", "/widget?item=13", 200, json, '{"value":17}', undefined, undefined, "fetch"],
+    [54, "GET", "/lookup", 200, html, '<form><input name="entry"></form><p>Choose an entry.</p>'],
+    [55, "GET", "/lookup?id=17", 200, html,
+      '<form><input name="entry"><input type="hidden" name="state" value="nonce123"></form><p>The account has a credit of 42.</p>'],
+    [56, "POST", "/lookup", 200, "text/xml", "<partial-response/>",
+      "state=nonce123&javax.faces.source=entry&javax.faces.partial.ajax=true&javax.faces.partial.render=entry"],
+    [57, "GET", "/quote?quantity=5200", 200, json, '{"value":42}', undefined, undefined, "xhr"],
+    [58, "GET", "/quote/45601?at=2026-01-01", 200, json, '{"value":42}', undefined, undefined, "xhr"],
+    [59, "GET", "/widget?record=9134", 200, json, '{"value":42}', undefined, undefined, "fetch"],
+    [60, "POST", "/entry?record=9134", 200, html, "<p>Submitted.</p>",
+      "quantity=5200&reference=45-601&record=9134", undefined, "document"],
   ];
   const referrers = new Map([[2, "/home"], [6, "/records"], [12, "/result?id=217"], [14, "/directory"], [15, "/directory"],
-    [16, "/directory"], [17, "/directory"], [18, "/directory"]]);
+    [16, "/directory"], [17, "/directory"], [18, "/directory"], [25, "/directory"], [27, "/lookup"],
+    ...[29, 30, 31, 32].map(i => [i, "/entry?record=9134"] as [number, string])]);
   const entries = rows.map(([seconds, method, path, status, mimeType, text, body, action, resource, headers], i) => ({
     _dadiAction: action, _resourceType: resource, startedDateTime: new Date(start + seconds * 1000).toISOString(),
     request: { method, url: site + path, headers: referrers.has(i) ?
@@ -283,9 +299,13 @@ for (const c of CASES) {
     assert.equal(state(3).result_assessment, "uncertain");
     assert.deepEqual(state(9).response.redirect_lineage, [{ method: "GET", status: 302, direction: "from" }]);
     assert.equal(state(11).response.result_excerpt, "Record 217 Copy");
-    assert.ok(!body.questions.some((q: any) => q.name === "r6_critical"));
-    for (const index of [16, 18, 19]) assert.ok(!body.questions.some((q: any) => q.name === `r${index}_critical`));
-    for (const index of [17, 20]) assert.ok(body.questions.some((q: any) => q.name === `r${index}_critical`));
+    assert.equal(state(6).result_assessment, "uncertain");
+    assert.ok(body.questions.some((q: any) => q.name === "r6_critical"));
+    assert.equal(state(27).result_assessment, "uncertain");
+    assert.equal(state(27).response.result_excerpt, "The account has a credit of 42.");
+    assert.ok(body.questions.some((q: any) => q.name === "r27_critical"));
+    for (const index of [16, 18, 19, 29, 30]) assert.ok(!body.questions.some((q: any) => q.name === `r${index}_critical`));
+    for (const index of [17, 20, 25, 31]) assert.ok(body.questions.some((q: any) => q.name === `r${index}_critical`));
     const parsed = readOpenaiTrace({ answers: [
       { name: "r3_role", type: "choice", choice: "business_read", confidence: 0.9 },
       { name: "r3_critical", type: "predicate", probability: false },
@@ -295,7 +315,7 @@ for (const c of CASES) {
     assert.equal(parsed.get(3)?.role, "business_read");
     assert.equal(parsed.get(3)?.fields.critical.reason, "invalid_probability");
     assert.deepEqual(parsed.get(3)?.decision_evidence, { kind: "response", confidence: 0.8 });
-    assert.ok(!parsed.has(6));
+    assert.equal(parsed.get(6)?.critical, 0.1);
   }
   for (const f of FILES) {
     const a = JSON.parse(readFileSync(join(base, "py", c.name, f), "utf8"));
@@ -382,6 +402,7 @@ for (const c of CASES) {
         assert.equal(rows[3].trigger, undefined);
         assert.equal(rows[6].trigger.source, "submit_control");
         assert.deepEqual([11, 14, 15].map(i => rows[i].role), ["business_read", "business_read", "form_page"]);
+        assert.deepEqual([21, 23].map(i => rows[i].critical), [true, true]);
       }
     }
     if (c.name === "generalist-results" && f === "replay.json") {
