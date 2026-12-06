@@ -13,6 +13,7 @@ cd connector
 npm install
 npm run demo           # levanta el portal PHP de juguete (demo/demo) y el conector en http://localhost:8787
 npm test -- '[["form_buscar_get_buscar",{"q":"acme"}],["crear_pedido",{"cliente_id":"1","producto":"Tornillos","cantidad":"5"}]]'
+npm run test:unit      # pruebas offline: catálogo (claves en inglés y español), resúmenes y filtros
 npm run test:oauth     # simula el flujo OAuth que hacen Claude.ai y ChatGPT
 ```
 
