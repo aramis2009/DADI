@@ -1,10 +1,14 @@
 // Ejecutor: repite las requests mapeadas contra el sitio legacy, con una sesión (cookies) por usuario y sitio,
-// login automático con las credenciales cifradas del usuario, y resolución de dependencias (tokens, ids, ViewState).
+// login automático con las credenciales cifradas del usuario o login manual con sesión guardada, y resolución de dependencias.
 import * as cheerio from "cheerio";
-import { getSiteCreds } from "./store.js";
+import { CookieJar } from "tough-cookie";
+import { getSiteCreds, getSiteSession, setSiteSession, type SiteSession } from "./store.js";
+import { jwtExpiry, manualLogin } from "./manual-login.js";
 import { isSecretField, Site, Step, ToolDef } from "./catalog.js";
 
-type Session = { cookies: Map<string, string>; ctx: Map<string, string>; loggedIn: boolean; last: number };
+type Auth = { jar: CookieJar; headers: Record<string, string>; savedAt: number; expiresAt?: number };
+type Session = { cookies: Map<string, string>; ctx: Map<string, string>; loggedIn: boolean; last: number; auth?: Auth };
+export type ExecOpts = { signal?: AbortSignal; onOpen?: (msg: string) => void };
 const sessions = new Map<string, Session>();
 const TIMEOUT = Number(process.env.DADI_HTTP_TIMEOUT_MS || 20000);
 
@@ -24,10 +28,15 @@ async function request(s: Session, site: Site, method: string, url: string, body
     const u = new URL(cur);
     if (u.origin !== site.origin) throw new Error(`Bloqueado: ${u.origin} no es el sitio mapeado (${site.origin})`);
     const headers: Record<string, string> = { "user-agent": "Mozilla/5.0 (DADI connector)", accept: "text/html,application/json;q=0.9,*/*;q=0.8" };
-    if (s.cookies.size) headers.cookie = [...s.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+    if (s.auth) {
+      Object.assign(headers, s.auth.headers);
+      const c = s.auth.jar.getCookieStringSync(cur);
+      if (c) headers.cookie = c;
+    } else if (s.cookies.size) headers.cookie = [...s.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
     if (b) headers["content-type"] = b.type;
     const r = await fetch(cur, { method: m, headers, body: b?.data, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT) });
-    for (const c of r.headers.getSetCookie()) { const [kv] = c.split(";"); const i = kv.indexOf("="); if (i > 0) s.cookies.set(kv.slice(0, i).trim(), kv.slice(i + 1).trim()); }
+    if (s.auth) for (const c of r.headers.getSetCookie()) s.auth.jar.setCookieSync(c, cur, { ignoreError: true });
+    else for (const c of r.headers.getSetCookie()) { const [kv] = c.split(";"); const i = kv.indexOf("="); if (i > 0) s.cookies.set(kv.slice(0, i).trim(), kv.slice(i + 1).trim()); }
     const loc = r.headers.get("location");
     if (r.status >= 300 && r.status < 400 && loc) {
       cur = new URL(loc, cur).toString();
@@ -64,6 +73,49 @@ function learn(s: Session, res: Res) {
 }
 
 const needsLogin = (res: Res) => res.status === 401 || (/html/.test(res.type) && /<input[^>]+type=["']?password/i.test(res.text));
+// Con login manual también cuenta un 403 de la API o terminar en la página de login.
+const relogNeeded = (site: Site, res: Res) => site.manualLogin
+  ? needsLogin(res) || (res.status === 403 && (/json/.test(res.type) || !res.text.trim())) || new URL(res.url).pathname === site.manualLogin.pagina
+  : !!site.login && needsLogin(res);
+
+const toAuth = (st: SiteSession): Auth => ({ jar: CookieJar.deserializeSync(st.cookies), headers: { ...st.headers }, savedAt: st.savedAt, expiresAt: st.expiresAt });
+function persist(userId: string, site: Site, s: Session) {
+  if (s.auth) setSiteSession(userId, site.origin, { cookies: s.auth.jar.serializeSync()!, headers: s.auth.headers, savedAt: s.auth.savedAt, expiresAt: s.auth.expiresAt });
+}
+
+// Renovación que el propio sitio ofrece (por ejemplo POST /auth/refresh con la cookie guardada). No abre el navegador.
+async function renew(userId: string, site: Site, s: Session): Promise<boolean> {
+  const cfg = site.manualLogin?.renovar;
+  if (!cfg || !s.auth) return false;
+  try {
+    const res = await request(s, site, "POST", site.origin + cfg.ruta, { type: "application/json", data: "{}" });
+    if (res.status >= 300) return false;
+    const tok = cfg.campo_token.split(".").reduce((o: any, k) => o?.[k], JSON.parse(res.text));
+    if (typeof tok !== "string" || !tok) return false;
+    s.auth.headers.authorization = "Bearer " + tok;
+    s.auth.expiresAt = jwtExpiry(s.auth.headers.authorization);
+    if (cfg.cookie) s.auth.jar.setCookieSync(`${cfg.cookie}=${JSON.stringify(tok)}; Path=/`, site.origin + "/", { ignoreError: true });
+    persist(userId, site, s);
+    return true;
+  } catch { return false; }
+}
+
+async function ensureAuth(userId: string, site: Site, s: Session, opts: ExecOpts, force = false) {
+  if (!s.auth) { const st = getSiteSession(userId, site.origin); if (st) s.auth = toAuth(st); }
+  const fresh = s.auth && (!s.auth.expiresAt || s.auth.expiresAt > Date.now() + 30_000);
+  if (fresh && !force) return;
+  if (await renew(userId, site, s)) return;
+  s.auth = toAuth(await manualLogin(userId, site, opts));
+}
+
+export function manualSessionInfo(userId: string, site: Site) {
+  if (!site.manualLogin) return undefined;
+  const st = getSiteSession(userId, site.origin);
+  if (!st) return { estado: "sin sesión: la primera acción abre el navegador para que inicies sesión" };
+  const vence = st.expiresAt ? new Date(st.expiresAt).toISOString() : undefined;
+  return { estado: st.expiresAt && st.expiresAt < Date.now() ? (site.manualLogin.renovar ? "token vencido: se intentará renovar" : "vencida") : "guardada",
+    guardada: new Date(st.savedAt).toISOString(), token_vence: vence };
+}
 
 // Resumen legible para el agente: JSON tal cual; HTML -> título, tablas, texto visible, links y formularios.
 const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -150,6 +202,7 @@ async function runStep(s: Session, site: Site, st: Step, input: Record<string, s
     if (v != null) { url.searchParams.set(q, v); anyQuery = true; }
   }
   if (st.method === "GET" && !anyQuery) return { omitido: `sin parámetros (${st.query.join(", ")})` };
+  if (site.manualLogin?.rutas_con_captcha.includes(path)) return { omitido: "el sitio pide un captcha nuevo en cada consulta de esta ruta; hazla en el navegador" };
   let body;
   if (st.method !== "GET" && st.body && typeof st.body === "object") {
     const b: Record<string, string> = {};
@@ -163,14 +216,21 @@ async function runStep(s: Session, site: Site, st: Step, input: Record<string, s
   return res;
 }
 
-async function withLogin<T>(userId: string, site: Site, s: Session, fn: () => Promise<T & { _res?: Res }>, check: (r: T) => boolean): Promise<T> {
+async function withLogin<T>(userId: string, site: Site, s: Session, fn: () => Promise<T & { _res?: Res }>, check: (r: T) => boolean, opts: ExecOpts = {}): Promise<T> {
+  if (site.manualLogin) {
+    await ensureAuth(userId, site, s, opts);
+    let r = await fn();
+    if (check(r)) { await ensureAuth(userId, site, s, opts, true); r = await fn(); }
+    persist(userId, site, s);
+    return r;
+  }
   if (site.login && !s.loggedIn) await login(userId, site, s);
   let r = await fn();
   if (site.login && check(r)) { s.loggedIn = false; await login(userId, site, s); r = await fn(); }
   return r;
 }
 
-export async function execute(userId: string, site: Site, tool: ToolDef, args: Record<string, unknown>) {
+export async function execute(userId: string, site: Site, tool: ToolDef, args: Record<string, unknown>, opts: ExecOpts = {}) {
   const input: Record<string, string> = {};
   for (const [k, v] of Object.entries(args || {})) if (v != null && v !== "") input[k] = String(v);
   const s = session(userId, site);
@@ -181,7 +241,7 @@ export async function execute(userId: string, site: Site, tool: ToolDef, args: R
       const page = new URL(f.page);
       for (const p of tool.params.filter((x) => x.where === "page")) if (input[p.name] != null) page.searchParams.set(p.name, input[p.name]);
       const pr = await request(s, site, "GET", page.toString());
-      if (needsLogin(pr)) return { needsLogin: true } as any;
+      if (relogNeeded(site, pr)) return { needsLogin: true } as any;
       const $ = cheerio.load(pr.text);
       const actionPath = new URL(f.action).pathname;
       const form = $("form").filter((_, el) => { try { return new URL($(el).attr("action") || "", pr.url).pathname === actionPath; } catch { return false; } }).first();
@@ -194,8 +254,8 @@ export async function execute(userId: string, site: Site, tool: ToolDef, args: R
       for (const p of tool.params.filter((x) => x.where === "body")) if (input[p.name] != null) body[p.name] = input[p.name];
       const res = await request(s, site, f.method.toUpperCase(), new URL(form.attr("action") || f.action, pr.url).toString(), encode(body, undefined));
       learn(s, res);
-      return { enviado: { metodo: f.method, accion: actionPath, campos: Object.keys(body) }, respuesta: summarize(res), needsLogin: needsLogin(res) } as any;
-    }, (r: any) => r.needsLogin);
+      return { enviado: { metodo: f.method, accion: actionPath, campos: Object.keys(body) }, respuesta: summarize(res), needsLogin: relogNeeded(site, res) } as any;
+    }, (r: any) => r.needsLogin, opts);
   }
 
   return withLogin(userId, site, s, async () => {
@@ -204,9 +264,9 @@ export async function execute(userId: string, site: Site, tool: ToolDef, args: R
     for (const st of tool.steps || []) {
       const r = await runStep(s, site, st, input);
       if ("omitido" in r) { pasos.push({ paso: `${st.method} ${new URL(st.url).pathname}`, omitido: r.omitido }); continue; }
-      if (needsLogin(r) && site.login) { relog = true; break; }
+      if (relogNeeded(site, r)) { relog = true; break; }
       pasos.push({ paso: `${st.method} ${new URL(st.url).pathname}`, ...summarize(r, input.filtro) });
     }
     return { pasos, relog } as any;
-  }, (r: any) => r.relog);
+  }, (r: any) => r.relog, opts);
 }

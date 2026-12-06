@@ -1,0 +1,29 @@
+{
+  "site": "conservador.cl",
+  "decided_by": "manual",
+  "login_manual": {
+    "pagina": "/login",
+    "exito": { "request": { "metodo": "POST", "ruta": "/api/v1/user/me" } },
+    "headers": ["authorization"],
+    "renovar": { "ruta": "/api/v1/auth/refresh", "campo_token": "token", "cookie": "auth_cbrs_token" },
+    "rutas_con_captcha": ["/api/v1/consulta-en-linea/estado", "/api/v1/propiedad/indice/texto", "/api/v1/comercio/indice/fnaTicket"],
+    "espera_min": 10
+  },
+  "acciones": {
+    "ver mi cuenta": { "verbo": "read", "pasos": [
+      { "har_index": -1, "method": "POST", "url": "https://www.conservador.cl/api/v1/user/me", "query": [], "verb": "read", "role": "business_read", "body": {}, "contentType": "application/json", "depends_on": [] }
+    ] },
+    "ver mis favoritos": { "verbo": "read", "pasos": [
+      { "har_index": -1, "method": "GET", "url": "https://www.conservador.cl/api/v1/user/favoritos", "query": [], "verb": "read", "role": "business_read", "body": null, "depends_on": [] }
+    ] },
+    "ver caratulas seguidas": { "verbo": "read", "pasos": [
+      { "har_index": -1, "method": "GET", "url": "https://www.conservador.cl/api/v1/user/caratulas-seguidas", "query": [], "verb": "read", "role": "business_read", "body": null, "depends_on": [] }
+    ] },
+    "ver planos guardados": { "verbo": "read", "pasos": [
+      { "har_index": -1, "method": "GET", "url": "https://www.conservador.cl/api/v1/user/planos-guardados", "query": [], "verb": "read", "role": "business_read", "body": null, "depends_on": [] }
+    ] },
+    "estado de caratula": { "verbo": "read", "pasos": [
+      { "har_index": -1, "method": "POST", "url": "https://www.conservador.cl/api/v1/consulta-en-linea/estado", "query": [], "verb": "read", "role": "business_read", "body": { "numeroCaratula": "" }, "contentType": "application/json", "depends_on": [] }
+    ] }
+  }
+}

@@ -2,6 +2,7 @@
 // Nada específico de un sitio: todo sale del mapping (acciones, pasos, dependencias, formularios).
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { manualLoginSchema, type ManualLogin } from "./manual-login.js";
 
 export type Dep = { field: string; from_har_index: number; response_path: string };
 export type Step = {
@@ -21,7 +22,7 @@ export type ToolDef = {
   kind: "action" | "form";
   steps?: Step[]; form?: Form;
 };
-export type Site = { site: string; origin: string; source: string; decidedBy: string; login?: Step; tools: ToolDef[] };
+export type Site = { site: string; origin: string; source: string; decidedBy: string; login?: Step; manualLogin?: ManualLogin; tools: ToolDef[] };
 
 const slug = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -83,7 +84,7 @@ export function loadCatalog(dir: string): Site[] {
     let login: Step | undefined;
     const tools: ToolDef[] = [];
     for (const [name, a] of Object.entries<any>(acciones)) {
-      const pasos: Step[] = (a.pasos || []).map((p: any) => ({ ...p, query: p.query || [], depends_on: p.depends_on || [], contentType: types.get(p.har_index) }));
+      const pasos: Step[] = (a.pasos || []).map((p: any) => ({ ...p, query: p.query || [], depends_on: p.depends_on || [], contentType: types.get(p.har_index) ?? p.contentType }));
       if (!pasos.length) continue;
       origin ||= new URL(pasos[0].url).origin;
       const auth = pasos.filter((p) => p.verb === "auth" || p.role === "auth");
@@ -137,7 +138,13 @@ export function loadCatalog(dir: string): Site[] {
       });
     }
     if (!tools.length) continue;
-    sites.push({ site: m.site, origin, source: file, decidedBy: m.decided_by || "?", login, tools });
+    let manualLogin: ManualLogin | undefined;
+    if (m.login_manual) {
+      const r = manualLoginSchema.safeParse(m.login_manual);
+      if (!r.success) { console.warn(`login_manual inválido en ${file}: ${r.error.message}`); continue; }
+      manualLogin = r.data;
+    }
+    sites.push({ site: m.site, origin, source: file, decidedBy: m.decided_by || "?", login, manualLogin, tools });
   }
   // nombres únicos (con prefijo del sitio si hay más de uno)
   const multi = new Set(sites.map((s) => s.origin)).size > 1;
