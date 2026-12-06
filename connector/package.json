@@ -10,7 +10,8 @@
     "dev": "tsx src/server.ts",
     "test": "tsx test/e2e.ts",
     "demo": "(python3 demo/portal_php.py &) && DADI_SITE_CREDS='{\"127.0.0.1:8770\":{\"user\":\"demo\",\"pass\":\"demo\"}}' tsx src/server.ts",
-    "test:oauth": "tsx test/oauth.ts"
+    "test:oauth": "tsx test/oauth.ts",
+    "test:manual": "tsx test/manual-login.ts"
   },
   "engines": {
     "node": ">=20"
@@ -19,6 +20,8 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "cheerio": "^1.2.0",
     "express": "^5.3.0",
+    "playwright-core": "^1.65.2",
+    "tough-cookie": "6.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

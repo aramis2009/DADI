@@ -10,7 +10,8 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from "@modelcontextprotocol/sdk/server/auth/router.js";
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { loadCatalog, inputSchema, Site, ToolDef } from "./catalog.js";
-import { execute } from "./executor.js";
+import { execute, manualSessionInfo } from "./executor.js";
+import { manualLogin } from "./manual-login.js";
 import { issueToken, setSiteCreds, userForToken, User, sitesWithCreds, getSiteCreds } from "./store.js";
 import { provider, approve } from "./oauth.js";
 
@@ -31,7 +32,7 @@ function mcpServer(user: User) {
   const server = new Server(
     { name: "dadi", title: "DADI: portales legacy como herramientas", version: "0.1.0" },
     {
-      capabilities: { tools: {} },
+      capabilities: { tools: {}, logging: {} },
       instructions: "Herramientas generadas por DADI a partir del tráfico real de portales web legacy sin API. " +
         "Las tools de lectura consultan el portal; las de escritura (crear, guardar, anular) escriben en el sistema real: confirma con la persona antes de usarlas. " +
         "Usa dadi_catalogo para ver qué portales y acciones hay.",
@@ -41,26 +42,42 @@ function mcpServer(user: User) {
     tools: [
       { name: "dadi_catalogo", title: "Catálogo DADI", description: "Lista los portales legacy mapeados, sus acciones (con % de uso) y si tienes credenciales guardadas para cada uno.",
         inputSchema: { type: "object", properties: {} }, annotations: { readOnlyHint: true, openWorldHint: false } },
+      { name: "dadi_iniciar_sesion", title: "Iniciar sesión a mano en un portal",
+        description: "Abre una ventana visible del navegador en la página de login de un portal con login manual. La persona inicia sesión y resuelve el captcha; DADI guarda la sesión cifrada y las tools siguientes la usan. Las tools también lo abren solas cuando la sesión falta o vence.",
+        inputSchema: { type: "object", properties: { origen: { type: "string", description: "origen del portal, como aparece en dadi_catalogo" } }, required: ["origen"] },
+        annotations: { readOnlyHint: false, openWorldHint: true } },
       ...allTools().map(({ t }) => ({
         name: t.name, title: t.title, description: t.description, inputSchema: inputSchema(t),
         annotations: { title: t.title, readOnlyHint: t.effect === "read", destructiveHint: t.verb === "delete" || t.verb === "update", idempotentHint: t.effect === "read", openWorldHint: true },
       })),
     ],
   }));
-  server.setRequestHandler(CallToolRequestSchema, async (req) => {
+  server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
+    const opts = { signal: extra.signal, onOpen: (msg: string) => { void extra.sendNotification({ method: "notifications/message", params: { level: "notice", logger: "dadi", data: msg } }).catch(() => {}); } };
     const name = req.params.name;
     if (name === "dadi_catalogo") {
       const data = sites().map((s) => ({
-        sitio: s.site, origen: s.origin, decidido_por: s.decidedBy, pide_login: !!s.login,
-        credenciales: getSiteCreds(user.id, new URL(s.origin).host) ? "guardadas" : s.login ? "faltan (guárdalas en la página de DADI)" : "no aplica",
+        sitio: s.site, origen: s.origin, decidido_por: s.decidedBy, pide_login: !!s.login || !!s.manualLogin,
+        ...(s.manualLogin ? { login_manual: manualSessionInfo(user.id, s) } : {}),
+        credenciales: s.manualLogin ? "no aplica (login manual)" : getSiteCreds(user.id, new URL(s.origin).host) ? "guardadas" : s.login ? "faltan (guárdalas en la página de DADI)" : "no aplica",
         acciones: s.tools.map((t) => ({ tool: t.name, efecto: t.effect, verbo: t.verb, uso_pct: t.usoPct, parametros: t.params.map((p) => p.name) })),
       }));
       return { content: [{ type: "text", text: JSON.stringify(data, null, 1) }], structuredContent: { sitios: data } };
     }
+    if (name === "dadi_iniciar_sesion") {
+      const site = sites().find((s) => s.origin === String(req.params.arguments?.origen || "") && s.manualLogin);
+      if (!site) return { isError: true, content: [{ type: "text", text: "Ese origen no está en el catálogo o no usa login manual." }] };
+      try {
+        await manualLogin(user.id, site, opts);
+        return { content: [{ type: "text", text: JSON.stringify({ sitio: site.origin, ...manualSessionInfo(user.id, site) }) }] };
+      } catch (e: any) {
+        return { isError: true, content: [{ type: "text", text: e?.message || String(e) }] };
+      }
+    }
     const hit = allTools().find(({ t }) => t.name === name);
     if (!hit) return { isError: true, content: [{ type: "text", text: `No existe la herramienta ${name}` }] };
     try {
-      const out = await execute(user.id, hit.s, hit.t, (req.params.arguments || {}) as Record<string, unknown>);
+      const out = await execute(user.id, hit.s, hit.t, (req.params.arguments || {}) as Record<string, unknown>, opts);
       const text = JSON.stringify(out);
       return { content: [{ type: "text", text: text.length > 60_000 ? text.slice(0, 60_000) + "\n…(recortado)" : text }] };
     } catch (e: any) {
@@ -153,7 +170,9 @@ const INDEX = join(ROOT, "public", "index.html");
 app.use(express.static(join(ROOT, "public"), { index: false }));
 app.get("/", (_req, res) => existsSync(INDEX) ? res.type("html").send(readFileSync(INDEX, "utf8")) : res.send("DADI connector"));
 
-app.listen(PORT, () => {
+const http = app.listen(PORT, () => {
   console.log(`DADI connector en ${PUBLIC_URL}  (MCP: ${PUBLIC_URL}/mcp)  catálogo: ${CATALOG_DIR}`);
   console.log(`  ${allTools().length} tools de ${sites().length} sitio(s)`);
 });
+// Una tool call puede quedar esperando un login manual (hasta 30 min).
+http.requestTimeout = 35 * 60_000;
