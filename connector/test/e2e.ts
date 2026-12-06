@@ -11,10 +11,18 @@ await client.connect(new StreamableHTTPClientTransport(new URL(BASE + "/mcp"), {
 const { tools } = await client.listTools();
 console.log("tools:", tools.map((t) => `${t.name}(${Object.keys((t.inputSchema as any).properties || {}).join(",")})`).join("  "));
 const show = (r: any) => console.log(String(r.content?.[0]?.text).slice(0, 900), "\n---");
-for (const [name, args] of JSON.parse(process.argv[2] || "[]")) { console.log(">>", name, JSON.stringify(args)); show(await client.callTool({ name, arguments: args })); }
+const DEFAULT_CALLS = '[["form_buscar_get_buscar",{"q":"acme"}],["crear_pedido",{"cliente_id":"1","producto":"Tornillos","cantidad":"5"}]]';
+const failed: string[] = [];
+for (const [name, args] of JSON.parse(process.argv[2] || DEFAULT_CALLS)) {
+  console.log(">>", name, JSON.stringify(args));
+  const r: any = await client.callTool({ name, arguments: args });
+  show(r);
+  if (r.isError) failed.push(name);
+}
 await client.close();
 // URL with the token in the path
 const c2 = new Client({ name: "e2e2", version: "1" });
 await c2.connect(new StreamableHTTPClientTransport(new URL(`${BASE}/mcp/t/${token}`)));
 console.log("url with token: tools =", (await c2.listTools()).tools.length);
 await c2.close();
+if (failed.length) { console.error("failed tool calls:", failed.join(", ")); process.exit(1); }
