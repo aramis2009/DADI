@@ -1,0 +1,9 @@
+tool,uses,scenarios,failed,recommendation,why,error_rate
+buscar_entidad,19,verificar_empresa_fiscalizada;verificar_banco_autorizado;verificar_corredor_bolsa;contacto_entidad;hechos_empresa_ultimo_anio;hechos_empresa_rango_fechas;cambios_administracion_empresa;mayores_accionistas_actual;evolucion_accionistas;lista_completa_accionistas;directorio_empresa;sanciones_entidad;due_diligence_emisor;listar_emisores_vigentes;listar_clasificadoras_riesgo;entidades_no_vigentes;estados_financieros_emisor;prospectos_opas_emisor;verificar_propia_ficha,False,mantener,aparece en un caso alto o en varios escenarios,0.0
+ver_ficha_entidad,6,verificar_empresa_fiscalizada;verificar_banco_autorizado;verificar_corredor_bolsa;contacto_entidad;due_diligence_emisor;verificar_propia_ficha,False,mantener,aparece en un caso alto o en varios escenarios,0.0
+ver_hechos_esenciales_entidad,6,hechos_empresa_ultimo_anio;hechos_empresa_rango_fechas;cambios_administracion_empresa;busqueda_global_hechos;due_diligence_emisor,False,mantener,aparece en un caso alto o en varios escenarios,0.0
+ver_directores_entidad,4,cambios_administracion_empresa;directorio_empresa;due_diligence_emisor;verificar_propia_ficha,False,mantener,aparece en un caso alto o en varios escenarios,0.0
+ver_mayores_accionistas,4,mayores_accionistas_actual;evolucion_accionistas;due_diligence_emisor,False,mantener,aparece en un caso alto o en varios escenarios,0.0
+ver_sanciones_entidad,3,verificar_corredor_bolsa;sanciones_entidad;due_diligence_emisor,False,mantener,aparece en un caso alto o en varios escenarios,0.0
+hechos_esenciales_recientes,2,hechos_recientes_mercado;dividendos_recientes,False,mantener,aparece en un caso alto o en varios escenarios,0.0
+listar_sanciones_cmf,2,ultimas_sanciones_cmf;sancion_persona_o_auditora,False,mantener,aparece en un caso alto o en varios escenarios,0.0

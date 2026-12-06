@@ -1,0 +1,9 @@
+tool,uses,recommendation,why,still_doubtful
+buscar_entidad,50,mantener,"aparece en un caso alto o en varios escenarios",False
+listar_sanciones_cmf,15,mantener,"aparece en un caso alto o en varios escenarios",True
+ver_hechos_esenciales_entidad,15,mantener,"aparece en un caso alto o en varios escenarios",False
+ver_directores_entidad,13,mantener,"aparece en un caso alto o en varios escenarios",False
+ver_ficha_entidad,8,mantener,"aparece en un caso alto o en varios escenarios",False
+hechos_esenciales_recientes,5,mantener,"aparece en un caso alto o en varios escenarios",True
+ver_sanciones_entidad,5,mantener,"aparece en un caso alto o en varios escenarios",False
+ver_mayores_accionistas,4,mantener,"aparece en un caso alto o en varios escenarios",False
