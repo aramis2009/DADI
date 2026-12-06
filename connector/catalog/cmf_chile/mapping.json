@@ -1,0 +1,328 @@
+{
+  "site": "www.cmfchile.cl",
+  "decided_by": "reverse engineering",
+  "acciones": {
+    "Buscar entidad fiscalizada": {
+      "tool": "buscar_entidad",
+      "verbo": "read",
+      "filtro": "Nombre o RUT a buscar dentro del listado (sin distinguir mayúsculas ni tildes)",
+      "descripcion": "Lista las entidades fiscalizadas por la CMF de un tipo (emisores, bancos, aseguradoras, fondos...) con su RUT y vigencia; con filtro devuelve solo las que coinciden. Sirve para obtener el RUT que piden las demás tools",
+      "parametros": {
+        "entidad": {
+          "descripcion": "Código del tipo de entidad: RVEMI emisores de valores, BANCO bancos, CSVID seguros de vida, CSGEN seguros generales, RGAFM adm. de fondos mutuos, RGAFI adm. de fondos de inversión, COBOL corredores de bolsa, CLARI clasificadoras de riesgo",
+          "requerido": true,
+          "ejemplo": "RVEMI"
+        },
+        "mercado": {
+          "descripcion": "Mercado del tipo de entidad: V valores (RVEMI, RGAFM, COBOL...), S seguros (CSVID, CSGEN), B bancos (BANCO)",
+          "requerido": true,
+          "ejemplo": "V"
+        },
+        "Estado": {
+          "descripcion": "Obligatorio: VI vigentes, NV no vigentes, TO todas",
+          "requerido": true,
+          "ejemplo": "VI"
+        }
+      },
+      "pasos": [
+        {
+          "har_index": 1,
+          "method": "GET",
+          "url": "https://www.cmfchile.cl/institucional/mercados/descargar_consulta",
+          "query": [
+            "mercado",
+            "entidad",
+            "Estado"
+          ],
+          "verb": "read",
+          "role": "business_read",
+          "body": null,
+          "depends_on": [],
+          "decided_by": "reverse engineering"
+        }
+      ]
+    },
+    "Ver ficha de identificación de la entidad": {
+      "tool": "ver_ficha_entidad",
+      "verbo": "read",
+      "descripcion": "Ficha de identificación de una entidad fiscalizada: razón social, RUT, vigencia, domicilio, teléfono, sitio web, número y fecha de inscripción en el registro",
+      "parametros": {
+        "rut": {
+          "descripcion": "RUT de la entidad sin dígito verificador ni puntos, p. ej. 96874030",
+          "requerido": true
+        },
+        "tipoentidad": {
+          "descripcion": "Código del tipo de entidad: RVEMI emisores de valores, BANCO bancos, CSVID seguros de vida, CSGEN seguros generales, RGAFM adm. de fondos mutuos, RGAFI adm. de fondos de inversión, COBOL corredores de bolsa, CLARI clasificadoras de riesgo",
+          "requerido": true,
+          "ejemplo": "RVEMI"
+        },
+        "mercado": {
+          "descripcion": "Mercado del tipo de entidad: V valores (RVEMI, RGAFM, COBOL...), S seguros (CSVID, CSGEN), B bancos (BANCO)",
+          "requerido": true,
+          "ejemplo": "V"
+        }
+      },
+      "pasos": [
+        {
+          "har_index": 2,
+          "method": "GET",
+          "url": "https://www.cmfchile.cl/institucional/mercados/entidad.php?vig=VI&control=svs&pestania=1",
+          "query": [
+            "rut",
+            "tipoentidad",
+            "mercado"
+          ],
+          "verb": "read",
+          "role": "business_read",
+          "body": null,
+          "depends_on": [],
+          "decided_by": "reverse engineering"
+        }
+      ]
+    },
+    "Ver hechos esenciales de una entidad": {
+      "tool": "ver_hechos_esenciales_entidad",
+      "verbo": "read",
+      "filtro": true,
+      "descripcion": "Hechos esenciales que una entidad comunicó a la CMF (fecha y hora, número de documento, materia) en los últimos N días o entre dos fechas",
+      "parametros": {
+        "rut": {
+          "descripcion": "RUT de la entidad sin dígito verificador ni puntos, p. ej. 96874030",
+          "requerido": true
+        },
+        "tipoentidad": {
+          "descripcion": "Código del tipo de entidad: RVEMI emisores de valores, BANCO bancos, CSVID seguros de vida, CSGEN seguros generales, RGAFM adm. de fondos mutuos, RGAFI adm. de fondos de inversión, COBOL corredores de bolsa, CLARI clasificadoras de riesgo",
+          "requerido": true,
+          "ejemplo": "RVEMI"
+        },
+        "mercado": {
+          "descripcion": "Mercado del tipo de entidad: V valores (RVEMI, RGAFM, COBOL...), S seguros (CSVID, CSGEN), B bancos (BANCO)",
+          "requerido": true,
+          "ejemplo": "V"
+        },
+        "dias": {
+          "descripcion": "Últimos N días (por defecto 365)"
+        },
+        "dd": {
+          "descripcion": "Día desde (dd), si se usa rango"
+        },
+        "mm": {
+          "descripcion": "Mes desde (mm)"
+        },
+        "aa": {
+          "descripcion": "Año desde (aaaa)"
+        },
+        "dd2": {
+          "descripcion": "Día hasta (dd)"
+        },
+        "mm2": {
+          "descripcion": "Mes hasta (mm)"
+        },
+        "aa2": {
+          "descripcion": "Año hasta (aaaa)"
+        }
+      },
+      "pasos": [
+        {
+          "har_index": 3,
+          "method": "POST",
+          "url": "https://www.cmfchile.cl/institucional/mercados/entidad.php?vig=VI&control=svs&pestania=25",
+          "query": [
+            "rut",
+            "tipoentidad",
+            "mercado"
+          ],
+          "verb": "read",
+          "role": "business_read",
+          "body": {
+            "dd": "",
+            "mm": "",
+            "aa": "",
+            "dd2": "",
+            "mm2": "",
+            "aa2": "",
+            "dias": "365",
+            "entidad": "",
+            "formulario": "1"
+          },
+          "depends_on": [],
+          "decided_by": "reverse engineering"
+        }
+      ]
+    },
+    "Ver 12 mayores accionistas": {
+      "tool": "ver_mayores_accionistas",
+      "verbo": "read",
+      "descripcion": "Los 12 mayores accionistas de una sociedad emisora con acciones suscritas, pagadas y % de propiedad, del último trimestre informado o de un período (mes 03, 06, 09 o 12 y año)",
+      "parametros": {
+        "rut": {
+          "descripcion": "RUT de la entidad sin dígito verificador ni puntos, p. ej. 96874030",
+          "requerido": true
+        },
+        "tipoentidad": {
+          "descripcion": "Código del tipo de entidad: RVEMI emisores de valores, BANCO bancos, CSVID seguros de vida, CSGEN seguros generales, RGAFM adm. de fondos mutuos, RGAFI adm. de fondos de inversión, COBOL corredores de bolsa, CLARI clasificadoras de riesgo",
+          "requerido": true,
+          "ejemplo": "RVEMI"
+        },
+        "mercado": {
+          "descripcion": "Mercado del tipo de entidad: V valores (RVEMI, RGAFM, COBOL...), S seguros (CSVID, CSGEN), B bancos (BANCO)",
+          "requerido": true,
+          "ejemplo": "V"
+        },
+        "mm": {
+          "descripcion": "Mes del período: 03, 06, 09 o 12 (vacío = último informado)"
+        },
+        "aa": {
+          "descripcion": "Año del período (aaaa)"
+        }
+      },
+      "pasos": [
+        {
+          "har_index": 4,
+          "method": "GET",
+          "url": "https://www.cmfchile.cl/institucional/mercados/entidad.php?vig=VI&control=svs&pestania=5",
+          "query": [
+            "rut",
+            "tipoentidad",
+            "mercado",
+            "mm",
+            "aa"
+          ],
+          "verb": "read",
+          "role": "business_read",
+          "body": null,
+          "depends_on": [],
+          "decided_by": "reverse engineering"
+        }
+      ]
+    },
+    "Ver sanciones de una entidad": {
+      "tool": "ver_sanciones_entidad",
+      "verbo": "read",
+      "descripcion": "Sanciones que la CMF aplicó a una entidad (número de resolución, fecha, materia, archivo) en los últimos N días o entre dos fechas",
+      "parametros": {
+        "rut": {
+          "descripcion": "RUT de la entidad sin dígito verificador ni puntos, p. ej. 96874030",
+          "requerido": true
+        },
+        "tipoentidad": {
+          "descripcion": "Código del tipo de entidad: RVEMI emisores de valores, BANCO bancos, CSVID seguros de vida, CSGEN seguros generales, RGAFM adm. de fondos mutuos, RGAFI adm. de fondos de inversión, COBOL corredores de bolsa, CLARI clasificadoras de riesgo",
+          "requerido": true,
+          "ejemplo": "RVEMI"
+        },
+        "mercado": {
+          "descripcion": "Mercado del tipo de entidad: V valores (RVEMI, RGAFM, COBOL...), S seguros (CSVID, CSGEN), B bancos (BANCO)",
+          "requerido": true,
+          "ejemplo": "V"
+        },
+        "dias": {
+          "descripcion": "Últimos N días, p. ej. 3650 para 10 años",
+          "ejemplo": "3650"
+        },
+        "fecha_inicio": {
+          "descripcion": "Fecha desde dd/mm/aaaa"
+        },
+        "fecha_fin": {
+          "descripcion": "Fecha hasta dd/mm/aaaa"
+        }
+      },
+      "pasos": [
+        {
+          "har_index": 5,
+          "method": "GET",
+          "url": "https://www.cmfchile.cl/institucional/mercados/entidad.php?vig=VI&control=svs&pestania=36&formulario=1",
+          "query": [
+            "rut",
+            "tipoentidad",
+            "mercado",
+            "dias",
+            "fecha_inicio",
+            "fecha_fin"
+          ],
+          "verb": "read",
+          "role": "business_read",
+          "body": null,
+          "depends_on": [],
+          "decided_by": "reverse engineering"
+        }
+      ]
+    },
+    "Ver directores y ejecutivos": {
+      "tool": "ver_directores_entidad",
+      "verbo": "read",
+      "descripcion": "Registro de directores, administradores y liquidadores vigentes de una entidad, con cargo y fecha de nombramiento",
+      "parametros": {
+        "rut": {
+          "descripcion": "RUT de la entidad sin dígito verificador ni puntos, p. ej. 96874030",
+          "requerido": true
+        },
+        "tipoentidad": {
+          "descripcion": "Código del tipo de entidad: RVEMI emisores de valores, BANCO bancos, CSVID seguros de vida, CSGEN seguros generales, RGAFM adm. de fondos mutuos, RGAFI adm. de fondos de inversión, COBOL corredores de bolsa, CLARI clasificadoras de riesgo",
+          "requerido": true,
+          "ejemplo": "RVEMI"
+        },
+        "mercado": {
+          "descripcion": "Mercado del tipo de entidad: V valores (RVEMI, RGAFM, COBOL...), S seguros (CSVID, CSGEN), B bancos (BANCO)",
+          "requerido": true,
+          "ejemplo": "V"
+        }
+      },
+      "pasos": [
+        {
+          "har_index": 6,
+          "method": "GET",
+          "url": "https://www.cmfchile.cl/institucional/mercados/entidad.php?vig=VI&control=svs&pestania=46",
+          "query": [
+            "rut",
+            "tipoentidad",
+            "mercado"
+          ],
+          "verb": "read",
+          "role": "business_read",
+          "body": null,
+          "depends_on": [],
+          "decided_by": "reverse engineering"
+        }
+      ]
+    },
+    "Ver hechos esenciales recientes del mercado": {
+      "tool": "hechos_esenciales_recientes",
+      "verbo": "read",
+      "filtro": "Texto para dejar solo los hechos de una entidad o materia (p. ej. 'dividendos')",
+      "descripcion": "Hechos esenciales recibidos por la CMF en los últimos 7 días de todas las entidades (fecha y hora, número de documento, entidad, materia); se actualiza cada minuto",
+      "pasos": [
+        {
+          "har_index": 7,
+          "method": "GET",
+          "url": "https://www.cmfchile.cl/institucional/hechos/hechos_portada.php",
+          "query": [],
+          "verb": "read",
+          "role": "business_read",
+          "body": null,
+          "depends_on": [],
+          "decided_by": "reverse engineering"
+        }
+      ]
+    },
+    "Ver sanciones cursadas por la CMF": {
+      "tool": "listar_sanciones_cmf",
+      "verbo": "read",
+      "filtro": "Texto para dejar solo las sanciones de una entidad, persona o materia",
+      "descripcion": "Listado de resoluciones de sanción cursadas por la CMF (fecha, resolución, sancionado, materia), del más reciente al más antiguo",
+      "pasos": [
+        {
+          "har_index": 8,
+          "method": "GET",
+          "url": "https://www.cmfchile.cl/institucional/sanciones/sanciones_portada.php",
+          "query": [],
+          "verb": "read",
+          "role": "business_read",
+          "body": null,
+          "depends_on": [],
+          "decided_by": "reverse engineering"
+        }
+      ]
+    }
+  },
+  "formularios_sin_ejecutar": []
+}

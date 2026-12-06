@@ -1,0 +1,184 @@
+{
+  "site_id": "cmf_chile",
+  "origin": "reverse engineering de www.cmfchile.cl (requests GET/POST de las consultas públicas); verificado en vivo con el conector DADI",
+  "tools": [
+    {
+      "name": "buscar_entidad",
+      "description": "Lista las entidades fiscalizadas por la CMF de un tipo (emisores, bancos, aseguradoras, fondos...) con su RUT y vigencia; con filtro devuelve solo las que coinciden. Sirve para obtener el RUT que piden las demás tools",
+      "keywords": [],
+      "endpoint": {
+        "method": "GET",
+        "path": "/institucional/mercados/descargar_consulta",
+        "params": {
+          "entidad": "Código del tipo de entidad: RVEMI emisores de valores, BANCO bancos, CSVID seguros de vida, CSGEN seguros generales, RGAFM adm. de fondos mutuos, RGAFI adm. de fondos de inversión, COBOL corredores de bolsa, CLARI clasificadoras de riesgo",
+          "mercado": "Mercado del tipo de entidad: V valores (RVEMI, RGAFM, COBOL...), S seguros (CSVID, CSGEN), B bancos (BANCO)",
+          "Estado": "VI vigentes, NV no vigentes, TO todas",
+          "filtro": "texto"
+        }
+      },
+      "access": [
+        "sin login ni captcha"
+      ],
+      "verified_live": true,
+      "simulation": {
+        "fails": false
+      }
+    },
+    {
+      "name": "ver_ficha_entidad",
+      "description": "Ficha de identificación de una entidad fiscalizada: razón social, RUT, vigencia, domicilio, teléfono, sitio web, número y fecha de inscripción en el registro",
+      "keywords": [],
+      "endpoint": {
+        "method": "GET",
+        "path": "/institucional/mercados/entidad.php?vig=VI&control=svs&pestania=1",
+        "params": {
+          "rut": "RUT de la entidad sin dígito verificador ni puntos, p. ej. 96874030",
+          "tipoentidad": "Código del tipo de entidad: RVEMI emisores de valores, BANCO bancos, CSVID seguros de vida, CSGEN seguros generales, RGAFM adm. de fondos mutuos, RGAFI adm. de fondos de inversión, COBOL corredores de bolsa, CLARI clasificadoras de riesgo",
+          "mercado": "Mercado del tipo de entidad: V valores (RVEMI, RGAFM, COBOL...), S seguros (CSVID, CSGEN), B bancos (BANCO)"
+        }
+      },
+      "access": [
+        "sin login ni captcha"
+      ],
+      "verified_live": true,
+      "simulation": {
+        "fails": false
+      }
+    },
+    {
+      "name": "ver_hechos_esenciales_entidad",
+      "description": "Hechos esenciales que una entidad comunicó a la CMF (fecha y hora, número de documento, materia) en los últimos N días o entre dos fechas",
+      "keywords": [],
+      "endpoint": {
+        "method": "POST",
+        "path": "/institucional/mercados/entidad.php?vig=VI&control=svs&pestania=25",
+        "params": {
+          "rut": "RUT de la entidad sin dígito verificador ni puntos, p. ej. 96874030",
+          "tipoentidad": "Código del tipo de entidad: RVEMI emisores de valores, BANCO bancos, CSVID seguros de vida, CSGEN seguros generales, RGAFM adm. de fondos mutuos, RGAFI adm. de fondos de inversión, COBOL corredores de bolsa, CLARI clasificadoras de riesgo",
+          "mercado": "Mercado del tipo de entidad: V valores (RVEMI, RGAFM, COBOL...), S seguros (CSVID, CSGEN), B bancos (BANCO)",
+          "dias": "Últimos N días (por defecto 365)",
+          "dd": "Día desde (dd), si se usa rango",
+          "mm": "Mes desde (mm)",
+          "aa": "Año desde (aaaa)",
+          "dd2": "Día hasta (dd)",
+          "mm2": "Mes hasta (mm)",
+          "aa2": "Año hasta (aaaa)",
+          "filtro": "texto"
+        }
+      },
+      "access": [
+        "sin login ni captcha"
+      ],
+      "verified_live": true,
+      "simulation": {
+        "fails": false
+      }
+    },
+    {
+      "name": "ver_mayores_accionistas",
+      "description": "Los 12 mayores accionistas de una sociedad emisora con acciones suscritas, pagadas y % de propiedad, del último trimestre informado o de un período (mes 03, 06, 09 o 12 y año)",
+      "keywords": [],
+      "endpoint": {
+        "method": "GET",
+        "path": "/institucional/mercados/entidad.php?vig=VI&control=svs&pestania=5",
+        "params": {
+          "rut": "RUT de la entidad sin dígito verificador ni puntos, p. ej. 96874030",
+          "tipoentidad": "Código del tipo de entidad: RVEMI emisores de valores, BANCO bancos, CSVID seguros de vida, CSGEN seguros generales, RGAFM adm. de fondos mutuos, RGAFI adm. de fondos de inversión, COBOL corredores de bolsa, CLARI clasificadoras de riesgo",
+          "mercado": "Mercado del tipo de entidad: V valores (RVEMI, RGAFM, COBOL...), S seguros (CSVID, CSGEN), B bancos (BANCO)",
+          "mm": "Mes del período: 03, 06, 09 o 12 (vacío = último informado)",
+          "aa": "Año del período (aaaa)"
+        }
+      },
+      "access": [
+        "sin login ni captcha"
+      ],
+      "verified_live": true,
+      "simulation": {
+        "fails": false
+      }
+    },
+    {
+      "name": "ver_sanciones_entidad",
+      "description": "Sanciones que la CMF aplicó a una entidad (número de resolución, fecha, materia, archivo) en los últimos N días o entre dos fechas",
+      "keywords": [],
+      "endpoint": {
+        "method": "GET",
+        "path": "/institucional/mercados/entidad.php?vig=VI&control=svs&pestania=36&formulario=1",
+        "params": {
+          "rut": "RUT de la entidad sin dígito verificador ni puntos, p. ej. 96874030",
+          "tipoentidad": "Código del tipo de entidad: RVEMI emisores de valores, BANCO bancos, CSVID seguros de vida, CSGEN seguros generales, RGAFM adm. de fondos mutuos, RGAFI adm. de fondos de inversión, COBOL corredores de bolsa, CLARI clasificadoras de riesgo",
+          "mercado": "Mercado del tipo de entidad: V valores (RVEMI, RGAFM, COBOL...), S seguros (CSVID, CSGEN), B bancos (BANCO)",
+          "dias": "Últimos N días, p. ej. 3650 para 10 años",
+          "fecha_inicio": "Fecha desde dd/mm/aaaa",
+          "fecha_fin": "Fecha hasta dd/mm/aaaa"
+        }
+      },
+      "access": [
+        "sin login ni captcha"
+      ],
+      "verified_live": true,
+      "simulation": {
+        "fails": false
+      }
+    },
+    {
+      "name": "ver_directores_entidad",
+      "description": "Registro de directores, administradores y liquidadores vigentes de una entidad, con cargo y fecha de nombramiento",
+      "keywords": [],
+      "endpoint": {
+        "method": "GET",
+        "path": "/institucional/mercados/entidad.php?vig=VI&control=svs&pestania=46",
+        "params": {
+          "rut": "RUT de la entidad sin dígito verificador ni puntos, p. ej. 96874030",
+          "tipoentidad": "Código del tipo de entidad: RVEMI emisores de valores, BANCO bancos, CSVID seguros de vida, CSGEN seguros generales, RGAFM adm. de fondos mutuos, RGAFI adm. de fondos de inversión, COBOL corredores de bolsa, CLARI clasificadoras de riesgo",
+          "mercado": "Mercado del tipo de entidad: V valores (RVEMI, RGAFM, COBOL...), S seguros (CSVID, CSGEN), B bancos (BANCO)"
+        }
+      },
+      "access": [
+        "sin login ni captcha"
+      ],
+      "verified_live": true,
+      "simulation": {
+        "fails": false
+      }
+    },
+    {
+      "name": "hechos_esenciales_recientes",
+      "description": "Hechos esenciales recibidos por la CMF en los últimos 7 días de todas las entidades (fecha y hora, número de documento, entidad, materia); se actualiza cada minuto",
+      "keywords": [],
+      "endpoint": {
+        "method": "GET",
+        "path": "/institucional/hechos/hechos_portada.php",
+        "params": {
+          "filtro": "texto"
+        }
+      },
+      "access": [
+        "sin login ni captcha"
+      ],
+      "verified_live": true,
+      "simulation": {
+        "fails": false
+      }
+    },
+    {
+      "name": "listar_sanciones_cmf",
+      "description": "Listado de resoluciones de sanción cursadas por la CMF (fecha, resolución, sancionado, materia), del más reciente al más antiguo",
+      "keywords": [],
+      "endpoint": {
+        "method": "GET",
+        "path": "/institucional/sanciones/sanciones_portada.php",
+        "params": {
+          "filtro": "texto"
+        }
+      },
+      "access": [
+        "sin login ni captcha"
+      ],
+      "verified_live": true,
+      "simulation": {
+        "fails": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,1204 @@
+{
+  "meta": {
+    "site_id": "cmf_chile",
+    "decider": "openai-decisions",
+    "analysis_source": "claude-opus-5-5 effort high",
+    "rounds": [
+      {
+        "round": 1,
+        "scenarios": 38,
+        "doubtful_after": []
+      }
+    ]
+  },
+  "results": [
+    {
+      "scenario_id": "verificar_empresa_fiscalizada",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Comprobar si una empresa que le ofrece productos financieros está registrada y vigente ante la CMF.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Buscar la empresa por nombre dentro del tipo de entidad correspondiente, incluyendo vigentes y no vigentes",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.99
+        },
+        {
+          "order": 2,
+          "intent": "Abrir la ficha de identificación para confirmar razón social, vigencia y fecha de inscripción",
+          "tool": "ver_ficha_entidad",
+          "expected_tool": "ver_ficha_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "verificar_banco_autorizado",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Saber si un banco con el que piensa operar figura como banco vigente fiscalizado por la CMF.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Buscar el nombre del banco en el listado de bancos vigentes",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        },
+        {
+          "order": 2,
+          "intent": "Revisar la ficha del banco para confirmar su RUT y su vigencia",
+          "tool": "ver_ficha_entidad",
+          "expected_tool": "ver_ficha_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "verificar_corredor_bolsa",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Confirmar si un corredor de bolsa que le ofrece invertir está inscrito y vigente.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Buscar al corredor por nombre entre los corredores de bolsa",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.63
+        },
+        {
+          "order": 2,
+          "intent": "Ver la ficha del corredor para comprobar su vigencia y su número de inscripción",
+          "tool": "ver_ficha_entidad",
+          "expected_tool": "ver_ficha_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        },
+        {
+          "order": 3,
+          "intent": "Revisar si la CMF le ha aplicado sanciones",
+          "tool": "ver_sanciones_entidad",
+          "expected_tool": "ver_sanciones_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.98
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "revisar_alertas_ciudadanas",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Revisar las alertas de la CMF y de reguladores extranjeros sobre empresas o personas no fiscalizadas, y leer los consejos de protección al inversionista.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Ir a la sección Alertas ciudadanas desde la portada",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.94
+        },
+        {
+          "order": 2,
+          "intent": "Buscar si la empresa o persona aparece en las alertas publicadas",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "contacto_entidad",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Obtener el domicilio, el teléfono y el sitio web oficiales de una aseguradora fiscalizada.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Buscar la compañía de seguros por nombre para obtener su RUT",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        },
+        {
+          "order": 2,
+          "intent": "Consultar la ficha de identificación con los datos de contacto",
+          "tool": "ver_ficha_entidad",
+          "expected_tool": "ver_ficha_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.99
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "conoce_tus_seguros",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Averiguar si él, un familiar fallecido o una persona a la que representa legalmente tiene un seguro contratado en Chile.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Ir al servicio Conoce tus seguros",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.99
+        },
+        {
+          "order": 2,
+          "intent": "Indicar si consulta por sí mismo, como heredero o como representante legal, e ingresar la solicitud",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.99
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "conoce_tu_deuda",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Saber cuánto debe en el sistema financiero.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Ir al servicio Conoce tu deuda desde la portada",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.94
+        },
+        {
+          "order": 2,
+          "intent": "Realizar la consulta de su deuda en ese servicio",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.96
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "acreencias_bancarias",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Verificar si tiene dinero no cobrado en bancos.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Ir al buscador de acreencias bancarias",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.9
+        },
+        {
+          "order": 2,
+          "intent": "Consultar si existen acreencias a su nombre",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.89
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "tramite_atencion_en_linea",
+      "role": "ciudadano",
+      "importance": "baja",
+      "goal": "Realizar un trámite ante la CMF por Atención en línea.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Entrar a Atención en línea desde la sección Si eres ciudadano",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.97
+        },
+        {
+          "order": 2,
+          "intent": "Ingresar el trámite correspondiente",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.97
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "seguros_temporales",
+      "role": "ciudadano",
+      "importance": "baja",
+      "goal": "Informarse sobre trámites de cobertura de seguros si fue afectado por los temporales en regiones.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Abrir la sección Temporales en regiones de la portada",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.92
+        },
+        {
+          "order": 2,
+          "intent": "Leer la orientación sobre los trámites de seguros",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.97
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "hechos_recientes_mercado",
+      "role": "inversionista_analista",
+      "importance": "alta",
+      "goal": "Ver los hechos esenciales que todas las entidades comunicaron a la CMF en los últimos días.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Consultar el listado de hechos esenciales de los últimos 7 días con fecha, entidad y materia",
+          "tool": "hechos_esenciales_recientes",
+          "expected_tool": "hechos_esenciales_recientes",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.99
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "dividendos_recientes",
+      "role": "inversionista_analista",
+      "importance": "media",
+      "goal": "Saber qué empresas anunciaron reparto de dividendos esta semana.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Filtrar los hechos esenciales de los últimos 7 días por la materia de reparto de utilidades o dividendos",
+          "tool": "hechos_esenciales_recientes",
+          "expected_tool": "hechos_esenciales_recientes",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.64
+        },
+        {
+          "order": 2,
+          "intent": "Abrir el documento del hecho que le interesa para leer el detalle",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.69
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "hechos_empresa_ultimo_anio",
+      "role": "inversionista_analista",
+      "importance": "alta",
+      "goal": "Revisar todos los hechos esenciales que una empresa comunicó durante el último año.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Buscar la empresa para obtener su RUT y su tipo de entidad",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        },
+        {
+          "order": 2,
+          "intent": "Consultar los hechos esenciales de la entidad en los últimos 365 días",
+          "tool": "ver_hechos_esenciales_entidad",
+          "expected_tool": "ver_hechos_esenciales_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "hechos_empresa_rango_fechas",
+      "role": "inversionista_analista",
+      "importance": "media",
+      "goal": "Ver qué informó una sociedad como hecho relevante entre dos fechas concretas.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Identificar la sociedad y su RUT",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.97
+        },
+        {
+          "order": 2,
+          "intent": "Pedir sus hechos esenciales entre la fecha de inicio y la fecha de término",
+          "tool": "ver_hechos_esenciales_entidad",
+          "expected_tool": "ver_hechos_esenciales_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.97
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "cambios_administracion_empresa",
+      "role": "inversionista_analista",
+      "importance": "media",
+      "goal": "Saber si una empresa informó cambios en su administración y quién compone hoy su directorio.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Obtener el RUT de la empresa",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.9
+        },
+        {
+          "order": 2,
+          "intent": "Filtrar sus hechos esenciales por cambios en la administración",
+          "tool": "ver_hechos_esenciales_entidad",
+          "expected_tool": "ver_hechos_esenciales_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.89
+        },
+        {
+          "order": 3,
+          "intent": "Consultar el registro vigente de directores y administradores",
+          "tool": "ver_directores_entidad",
+          "expected_tool": "ver_directores_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "busqueda_global_hechos",
+      "role": "inversionista_analista",
+      "importance": "media",
+      "goal": "Buscar hechos esenciales de cualquier tipo de entidad, combinando materia y rango de fechas sin limitarse a una entidad.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Abrir el buscador general de hechos esenciales",
+          "tool": "ver_hechos_esenciales_entidad",
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.47
+        },
+        {
+          "order": 2,
+          "intent": "Elegir tipo de entidad, fechas y materia, y resolver el captcha de imagen para consultar",
+          "tool": "ver_hechos_esenciales_entidad",
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.48
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "suscripcion_hechos",
+      "role": "inversionista_analista",
+      "importance": "baja",
+      "goal": "Suscribirse para recibir hechos esenciales de su interés.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Ir al enlace de suscripción y acceso de suscriptores a Hechos Esenciales",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.99
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "mayores_accionistas_actual",
+      "role": "inversionista_analista",
+      "importance": "alta",
+      "goal": "Conocer quiénes son los 12 mayores accionistas de una sociedad anónima y su porcentaje de propiedad.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Buscar la sociedad entre los emisores de valores para obtener su RUT",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        },
+        {
+          "order": 2,
+          "intent": "Consultar los 12 mayores accionistas del último trimestre informado",
+          "tool": "ver_mayores_accionistas",
+          "expected_tool": "ver_mayores_accionistas",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.97
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "evolucion_accionistas",
+      "role": "inversionista_analista",
+      "importance": "media",
+      "goal": "Comparar la composición de los principales accionistas de una empresa entre dos trimestres.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Identificar la empresa y su RUT",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        },
+        {
+          "order": 2,
+          "intent": "Consultar los mayores accionistas de un trimestre anterior indicando mes y año",
+          "tool": "ver_mayores_accionistas",
+          "expected_tool": "ver_mayores_accionistas",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.99
+        },
+        {
+          "order": 3,
+          "intent": "Consultar los mayores accionistas del último trimestre para compararlos",
+          "tool": "ver_mayores_accionistas",
+          "expected_tool": "ver_mayores_accionistas",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "lista_completa_accionistas",
+      "role": "inversionista_analista",
+      "importance": "baja",
+      "goal": "Ver la lista de accionistas completa de un emisor, no solo los 12 mayores.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Obtener el RUT del emisor",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.84
+        },
+        {
+          "order": 2,
+          "intent": "Abrir la pestaña Lista de Accionistas de la ficha del emisor",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.91
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "directorio_empresa",
+      "role": "inversionista_analista",
+      "importance": "media",
+      "goal": "Saber quiénes integran el directorio de una empresa, con su cargo y fecha de nombramiento.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Buscar la empresa para obtener su RUT",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.99
+        },
+        {
+          "order": 2,
+          "intent": "Consultar el registro de directores, administradores y liquidadores",
+          "tool": "ver_directores_entidad",
+          "expected_tool": "ver_directores_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "sanciones_entidad",
+      "role": "inversionista_analista",
+      "importance": "alta",
+      "goal": "Saber si la CMF ha sancionado a una entidad específica en los últimos 10 años.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Identificar la entidad y su RUT",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.78
+        },
+        {
+          "order": 2,
+          "intent": "Consultar sus sanciones en los últimos 3650 días",
+          "tool": "ver_sanciones_entidad",
+          "expected_tool": "ver_sanciones_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "ultimas_sanciones_cmf",
+      "role": "inversionista_analista",
+      "importance": "alta",
+      "goal": "Revisar las resoluciones de sanción más recientes de la CMF.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Consultar el listado de resoluciones de sanción, de la más reciente a la más antigua",
+          "tool": "listar_sanciones_cmf",
+          "expected_tool": "listar_sanciones_cmf",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.98
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "sancion_persona_o_auditora",
+      "role": "inversionista_analista",
+      "importance": "media",
+      "goal": "Averiguar si una persona o una empresa de auditoría aparece en resoluciones de sanción o de reposición.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Filtrar el listado de resoluciones de sanción por el nombre de la persona o empresa",
+          "tool": "listar_sanciones_cmf",
+          "expected_tool": "listar_sanciones_cmf",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.97
+        },
+        {
+          "order": 2,
+          "intent": "Descargar la resolución encontrada para leer su contenido",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.76
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "due_diligence_emisor",
+      "role": "inversionista_analista",
+      "importance": "alta",
+      "goal": "Armar un perfil completo de un emisor antes de invertir: identificación, propiedad, directorio, hechos relevantes y sanciones.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Buscar el emisor y obtener su RUT",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.99
+        },
+        {
+          "order": 2,
+          "intent": "Revisar la ficha de identificación",
+          "tool": "ver_ficha_entidad",
+          "expected_tool": "ver_ficha_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        },
+        {
+          "order": 3,
+          "intent": "Revisar los 12 mayores accionistas",
+          "tool": "ver_mayores_accionistas",
+          "expected_tool": "ver_mayores_accionistas",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.98
+        },
+        {
+          "order": 4,
+          "intent": "Revisar el directorio vigente",
+          "tool": "ver_directores_entidad",
+          "expected_tool": "ver_directores_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.99
+        },
+        {
+          "order": 5,
+          "intent": "Revisar los hechos esenciales del último año",
+          "tool": "ver_hechos_esenciales_entidad",
+          "expected_tool": "ver_hechos_esenciales_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        },
+        {
+          "order": 6,
+          "intent": "Revisar las sanciones aplicadas por la CMF",
+          "tool": "ver_sanciones_entidad",
+          "expected_tool": "ver_sanciones_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.99
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "listar_emisores_vigentes",
+      "role": "inversionista_analista",
+      "importance": "media",
+      "goal": "Obtener el listado de emisores de valores vigentes con su RUT.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Pedir el listado de emisores de valores en estado vigente",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.99
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "listar_clasificadoras_riesgo",
+      "role": "inversionista_analista",
+      "importance": "baja",
+      "goal": "Saber qué clasificadoras de riesgo están registradas ante la CMF.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Pedir el listado de clasificadoras de riesgo vigentes",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.6
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "entidades_no_vigentes",
+      "role": "inversionista_analista",
+      "importance": "baja",
+      "goal": "Revisar qué compañías de seguros de vida ya no están vigentes en el registro.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Pedir el listado de compañías de seguros de vida en estado no vigente",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "estados_financieros_emisor",
+      "role": "inversionista_analista",
+      "importance": "alta",
+      "goal": "Consultar los estados financieros de una empresa para un período y tipo de norma determinados.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Obtener el RUT de la empresa",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.91
+        },
+        {
+          "order": 2,
+          "intent": "Abrir la pestaña Información Financiera y elegir el período y el tipo de norma",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "valor_cuota_fondo_mutuo",
+      "role": "inversionista_analista",
+      "importance": "media",
+      "goal": "Conocer el valor cuota de un fondo mutuo en una fecha determinada.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Abrir la consulta de patrimonio, rentabilidad, partícipes y valor cuota de fondos mutuos",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.96
+        },
+        {
+          "order": 2,
+          "intent": "Elegir periodicidad, tipo de consulta, administradora y fecha",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.89
+        },
+        {
+          "order": 3,
+          "intent": "Descargar el resultado en Excel",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.98
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "rentabilidad_fondos_administradora",
+      "role": "inversionista_analista",
+      "importance": "media",
+      "goal": "Comparar el patrimonio y la rentabilidad mensual de los fondos mutuos de una administradora según tipo de fondo y moneda.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Elegir periodicidad mensual y consulta por fecha en la consulta de fondos mutuos",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.96
+        },
+        {
+          "order": 2,
+          "intent": "Filtrar por administradora, tipo de fondo y moneda",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.46
+        },
+        {
+          "order": 3,
+          "intent": "Descargar y revisar el resultado",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "prospectos_opas_emisor",
+      "role": "inversionista_analista",
+      "importance": "baja",
+      "goal": "Revisar los prospectos de bonos corporativos o las ofertas públicas de adquisición (OPAS) de un emisor.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Obtener el RUT del emisor",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.97
+        },
+        {
+          "order": 2,
+          "intent": "Abrir la pestaña de Prospectos Bonos Corporativos u OPAS de la ficha del emisor",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.78
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "estadisticas_best",
+      "role": "inversionista_analista",
+      "importance": "baja",
+      "goal": "Explorar las nuevas series estadísticas de seguros y fondos de inversión en BEST+.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Abrir la noticia de nuevas estadísticas en BEST+ desde la portada",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "comunicados_normativos",
+      "role": "inversionista_analista",
+      "importance": "baja",
+      "goal": "Enterarse de los últimos comunicados y consultas normativas de la CMF.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Revisar la sección Actualidad de la portada",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.89
+        },
+        {
+          "order": 2,
+          "intent": "Abrir el comunicado de interés",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.8
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "reportar_informacion_supervisa",
+      "role": "supervisado",
+      "importance": "media",
+      "goal": "Enviar la información regulatoria a la CMF.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Ir a CMF Supervisa desde la sección Si eres supervisado",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.96
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "calendario_plazos",
+      "role": "supervisado",
+      "importance": "media",
+      "goal": "Revisar las fechas de entrega de información a la CMF.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Abrir el Calendario de plazos",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.88
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "registro_fintec",
+      "role": "supervisado",
+      "importance": "baja",
+      "goal": "Inscribirse como prestador de servicios financieros en el registro de la Ley Fintec.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Leer la información de la Ley Fintec y del Registro de Prestadores de Servicios Financieros",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 0.97
+        },
+        {
+          "order": 2,
+          "intent": "Ir al registro para iniciar la inscripción",
+          "tool": null,
+          "expected_tool": null,
+          "matches_expected": true,
+          "ok": true,
+          "detail": "la API no eligió herramienta",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    },
+    {
+      "scenario_id": "verificar_propia_ficha",
+      "role": "supervisado",
+      "importance": "baja",
+      "goal": "Comprobar que los datos públicos de su propia entidad en el registro de la CMF están correctos.",
+      "completed": true,
+      "trace": [
+        {
+          "order": 1,
+          "intent": "Buscar la propia entidad por nombre",
+          "tool": "buscar_entidad",
+          "expected_tool": "buscar_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 0.98
+        },
+        {
+          "order": 2,
+          "intent": "Revisar la ficha de identificación publicada",
+          "tool": "ver_ficha_entidad",
+          "expected_tool": "ver_ficha_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        },
+        {
+          "order": 3,
+          "intent": "Revisar el registro de directores publicado",
+          "tool": "ver_directores_entidad",
+          "expected_tool": "ver_directores_entidad",
+          "matches_expected": true,
+          "ok": true,
+          "detail": "ok",
+          "confidence": 1.0
+        }
+      ],
+      "unreached_tools": [],
+      "round": 1
+    }
+  ]
+}

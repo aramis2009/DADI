@@ -1,0 +1,34 @@
+kind,scenario,role,importance,intent,tool,confidence
+falta herramienta,revisar_alertas_ciudadanas,ciudadano,alta,Ir a la sección Alertas ciudadanas desde la portada,,0.94
+falta herramienta,revisar_alertas_ciudadanas,ciudadano,alta,Buscar si la empresa o persona aparece en las alertas publicadas,,1.0
+falta herramienta,conoce_tus_seguros,ciudadano,media,Ir al servicio Conoce tus seguros,,0.99
+falta herramienta,conoce_tus_seguros,ciudadano,media,"Indicar si consulta por sí mismo, como heredero o como representante legal, e ingresar la solicitud",,0.99
+falta herramienta,conoce_tu_deuda,ciudadano,media,Ir al servicio Conoce tu deuda desde la portada,,0.94
+falta herramienta,conoce_tu_deuda,ciudadano,media,Realizar la consulta de su deuda en ese servicio,,0.96
+falta herramienta,acreencias_bancarias,ciudadano,media,Ir al buscador de acreencias bancarias,,0.9
+falta herramienta,acreencias_bancarias,ciudadano,media,Consultar si existen acreencias a su nombre,,0.89
+falta herramienta,tramite_atencion_en_linea,ciudadano,baja,Entrar a Atención en línea desde la sección Si eres ciudadano,,0.97
+falta herramienta,tramite_atencion_en_linea,ciudadano,baja,Ingresar el trámite correspondiente,,0.97
+falta herramienta,seguros_temporales,ciudadano,baja,Abrir la sección Temporales en regiones de la portada,,0.92
+falta herramienta,seguros_temporales,ciudadano,baja,Leer la orientación sobre los trámites de seguros,,0.97
+falta herramienta,dividendos_recientes,inversionista_analista,media,Abrir el documento del hecho que le interesa para leer el detalle,,0.69
+cobertura dudosa,busqueda_global_hechos,inversionista_analista,media,Abrir el buscador general de hechos esenciales,ver_hechos_esenciales_entidad,0.47
+cobertura dudosa,busqueda_global_hechos,inversionista_analista,media,"Elegir tipo de entidad, fechas y materia, y resolver el captcha de imagen para consultar",ver_hechos_esenciales_entidad,0.48
+falta herramienta,suscripcion_hechos,inversionista_analista,baja,Ir al enlace de suscripción y acceso de suscriptores a Hechos Esenciales,,0.99
+falta herramienta,lista_completa_accionistas,inversionista_analista,baja,Abrir la pestaña Lista de Accionistas de la ficha del emisor,,0.91
+falta herramienta,sancion_persona_o_auditora,inversionista_analista,media,Descargar la resolución encontrada para leer su contenido,,0.76
+falta herramienta,estados_financieros_emisor,inversionista_analista,alta,Abrir la pestaña Información Financiera y elegir el período y el tipo de norma,,1.0
+falta herramienta,valor_cuota_fondo_mutuo,inversionista_analista,media,"Abrir la consulta de patrimonio, rentabilidad, partícipes y valor cuota de fondos mutuos",,0.96
+falta herramienta,valor_cuota_fondo_mutuo,inversionista_analista,media,"Elegir periodicidad, tipo de consulta, administradora y fecha",,0.89
+falta herramienta,valor_cuota_fondo_mutuo,inversionista_analista,media,Descargar el resultado en Excel,,0.98
+falta herramienta,rentabilidad_fondos_administradora,inversionista_analista,media,Elegir periodicidad mensual y consulta por fecha en la consulta de fondos mutuos,,0.96
+falta herramienta,rentabilidad_fondos_administradora,inversionista_analista,media,"Filtrar por administradora, tipo de fondo y moneda",,0.46
+falta herramienta,rentabilidad_fondos_administradora,inversionista_analista,media,Descargar y revisar el resultado,,1.0
+falta herramienta,prospectos_opas_emisor,inversionista_analista,baja,Abrir la pestaña de Prospectos Bonos Corporativos u OPAS de la ficha del emisor,,0.78
+falta herramienta,estadisticas_best,inversionista_analista,baja,Abrir la noticia de nuevas estadísticas en BEST+ desde la portada,,1.0
+falta herramienta,comunicados_normativos,inversionista_analista,baja,Revisar la sección Actualidad de la portada,,0.89
+falta herramienta,comunicados_normativos,inversionista_analista,baja,Abrir el comunicado de interés,,0.8
+falta herramienta,reportar_informacion_supervisa,supervisado,media,Ir a CMF Supervisa desde la sección Si eres supervisado,,0.96
+falta herramienta,calendario_plazos,supervisado,media,Abrir el Calendario de plazos,,0.88
+falta herramienta,registro_fintec,supervisado,baja,Leer la información de la Ley Fintec y del Registro de Prestadores de Servicios Financieros,,0.97
+falta herramienta,registro_fintec,supervisado,baja,Ir al registro para iniciar la inscripción,,1.0
