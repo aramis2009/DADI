@@ -18,8 +18,8 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { checkAudio, checkState, checkTurns, checkVoice, match, type AudioTurn, type Matcher, type State, type StateExpect, type TurnExpect, type VoiceExpect } from "./lib/check.mts";
 import { WriteGate, callThroughGate } from "./lib/gate.mts";
-import { connectMcp, contractProblems, type McpConnection } from "./lib/mcp.mts";
-import { RealtimeSession, toToolCall, type AgentConfig, type ToolCall } from "./lib/realtime.mts";
+import { connectMcp, contractProblems, toolsForAgent, type McpConnection } from "./lib/mcp.mts";
+import { RealtimeSession, toToolCall, withVoiceOverride, type AgentConfig, type ToolCall } from "./lib/realtime.mts";
 import { pcmToWav, rms, seconds, stt, tts } from "./lib/audio.mts";
 import { readState, resetState } from "./lib/state.mts";
 import { percentile, pool, toFailure, type Failure } from "./lib/util.mts";
@@ -132,7 +132,7 @@ async function runVoiceCase(apiKey: string, cases: Cases, mcp: McpConnection, c:
   };
   try {
     // A fresh session per run: a run must never see another run's conversation.
-    session = await RealtimeSession.open(apiKey, cases.agent, mcp.tools, { audio: !!opts.audio, turnDetection: opts.turnDetection });
+    session = await RealtimeSession.open(apiKey, cases.agent, toolsForAgent(mcp.tools), { audio: !!opts.audio, turnDetection: opts.turnDetection });
     for (const [i, text] of c.turns.entries()) {
       turns.push({ user: text, reply: "", calls: [] });
       // In audio mode this is what the user meant to say, not what the STT heard. The gate only
@@ -336,7 +336,8 @@ function parseArgs(argv: string[]): Options & { cases: string } {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const opts = parseArgs(process.argv.slice(2));
-  const cases = JSON.parse(await readFile(opts.cases, "utf8")) as Cases;
+  const loaded = JSON.parse(await readFile(opts.cases, "utf8")) as Cases;
+  const cases = { ...loaded, agent: withVoiceOverride(loaded.agent, process.env) };
   const result = await runHarness(cases, opts);
   printReport(result, opts);
   const dir = path.join(HERE, "reports");

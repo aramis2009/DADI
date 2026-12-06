@@ -12,6 +12,7 @@ import WebSocket from "ws";
 import { seconds, silence, tts } from "../lib/audio.mts";
 import type { AudioMessage, WireEvent } from "./events.mts";
 import { startLive } from "./server.mts";
+import { liveTarget } from "./target.mts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HARNESS = path.join(HERE, "..");
@@ -36,7 +37,7 @@ const voice = cases.audio?.userVoiceId ?? "JBFqnCBsd6RMkjVDRZzb";
 const speech = (text: string) => tts(apiKey, text, voice, path.join(HARNESS, ".cache", "tts"));
 
 // Port 0: the smoke test must not fight a console the user left open on 5173.
-const live = await startLive({ port: process.env.LIVE_SMOKE_PORT ? Number(process.env.LIVE_SMOKE_PORT) : 0, log: () => {} });
+const live = await startLive(liveTarget([], {}), { port: process.env.LIVE_SMOKE_PORT ? Number(process.env.LIVE_SMOKE_PORT) : 0, log: () => {} });
 const events: WireEvent[] = [];
 const receivedAt = new Map<number, number>();
 const audio = new Map<string, { bytes: number; firstAt: number; lastAt: number }>();
@@ -117,7 +118,8 @@ try {
     ws.once("error", reject);
   });
   ws.send(JSON.stringify({ type: "reset" }));
-  await until("the reset portal state", () => all("portal.state").find((e) => e.pedidos.length === 0 && e.seq > 1), 5_000);
+  // seq 1 is the session event and seq 2 the snapshot sent on connect: neither is the reset.
+  await until("the reset portal state", () => all("portal.state").find((e) => e.pedidos.length === 0 && e.seq > 2), 5_000);
   // Synthesized before the call opens, so a slow TTS is not billed as an idle Realtime session.
   await Promise.all([speech(SAY), speech(SAY_YES)]);
   ws.send(JSON.stringify({ type: "start" }));

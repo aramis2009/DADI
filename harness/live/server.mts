@@ -1,15 +1,22 @@
 // Live call console: talk to the voice agent with a real microphone and watch what the STT
-// heard, what the agent said, every tool call with the output the agent received, and the test
-// portal changing.
+// heard, what the agent said and every tool call with the output the agent received.
 //
 //   npm run live        test environment + relay on http://localhost:5173 (LIVE_PORT to change)
+//   npm run live:prod   same relay against the deployed connector (MCP_URL + MCP_TOKEN)
 //
 // The relay exists because a browser cannot set the Authorization header on a WebSocket, and
-// because the API key must never reach the page:
+// because the API key and the connector token must never reach the page:
 //
 //   browser  <-- ws://localhost:<port>/call -->  relay  <-- wss + Bearer -->  Eleven Realtime
 //                                                  |
-//                                                  +-- MCP tools --> connector --> test portal
+//                                                  +-- MCP tools --> connector --> portal
+//
+// The two modes differ in what stands behind the connector (live/target.mts picks one):
+//   testenv  starts the local portal and connector, and reads the portal's /admin endpoints
+//            after every tool result, so the page can prove each write from the stored rows.
+//   prod     starts nothing and connects to the real connector. The real legacy system has no
+//            /admin endpoints, so nothing is read back or reset: a write is only as proven as
+//            the connector's answer, and the confirmation gate is the one safeguard before it.
 import { closeSync, mkdirSync, openSync, writeSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
@@ -18,11 +25,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import WebSocket, { WebSocketServer } from "ws";
 import { WriteGate, callThroughGate } from "../lib/gate.mts";
-import { connectMcp, type ToolResult } from "../lib/mcp.mts";
-import { buildSession, openRealtimeSocket, type AgentConfig } from "../lib/realtime.mts";
+import { CATALOG_TOOL, connectMcp, isWriteTool, toolsForAgent, type ToolResult } from "../lib/mcp.mts";
+import { assertVoiceAvailable, buildSession, openRealtimeSocket, withVoiceOverride, type AgentConfig } from "../lib/realtime.mts";
 import { readState, resetState } from "../lib/state.mts";
 import { HarnessError } from "../lib/util.mts";
-import { startTestEnv } from "../testenv/start.mts";
+import { startTestEnv, type TestEnv } from "../testenv/start.mts";
+import { catalogGaps, liveTarget, type LiveTarget } from "./target.mts";
 import { LiveNormalizer, base64Bytes, toolDisplay, toolResultEvent, type ClientMessage, type LiveEvent, type PendingCall, type Row, type WireEvent } from "./events.mts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -36,7 +44,8 @@ const STATIC: Record<string, { file: string; type: string }> = {
 // so it only answers the local machine: a page on another site must not be able to open a call.
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-export type Live = { url: string; port: number; portalUrl: string; stop: () => Promise<void> };
+// `portalUrl` is only set in testenv: production has no portal this process can read.
+export type Live = { url: string; port: number; portalUrl?: string; stop: () => Promise<void> };
 // `over` outlives the call: late socket events and tool results of a finished call check it.
 // `gate` holds the writes waiting for the user's "sí"; `untranscribed` are the user turns whose
 // STT text has not arrived yet.
@@ -57,13 +66,28 @@ const isLoopback = (value: string | undefined, asUrl: boolean) => {
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-export async function startLive(opts: { port?: number; log?: (msg: string) => void } = {}): Promise<Live> {
+async function loadAgent(file: string): Promise<AgentConfig> {
+  let agent: AgentConfig | undefined;
+  try {
+    agent = (JSON.parse(await readFile(path.resolve(HARNESS, file), "utf8")) as { agent?: AgentConfig }).agent;
+  } catch (err) {
+    throw new HarnessError("contract", `cannot read the agent file ${file}: ${errorText(err)}`);
+  }
+  if (!agent?.model || !agent.instructions) throw new HarnessError("contract", `${file} has no "agent" with a model and instructions`);
+  return withVoiceOverride(agent, process.env);
+}
+
+export async function startLive(target: LiveTarget, opts: { port?: number; log?: (msg: string) => void } = {}): Promise<Live> {
   const log = opts.log ?? console.log;
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) throw new HarnessError("contract", "ELEVENLABS_API_KEY is not set: copy .env.example to .env.local and set it");
-  const agent = (JSON.parse(await readFile(path.join(HARNESS, "cases.testenv.json"), "utf8")) as { agent: AgentConfig }).agent;
+  const agent = await loadAgent(target.agentFile);
 
-  const env = await startTestEnv({ log });
+  let env: TestEnv | undefined;
+  let endpoint: { mcpUrl: string; mcpToken: string };
+  if (target.mode === "prod") endpoint = target;
+  else endpoint = env = await startTestEnv({ log });
+  const portalUrl = env?.portalUrl;
   const browsers = new Set<WebSocket>();
   let mcp: Awaited<ReturnType<typeof connectMcp>> | undefined;
   let server: http.Server | undefined;
@@ -75,14 +99,30 @@ export async function startLive(opts: { port?: number; log?: (msg: string) => vo
       await new Promise((r) => server!.close(r));
     }
     await mcp?.close().catch(() => {});
-    await env.stop();
+    await env?.stop();
   };
 
   try {
-    mcp = await connectMcp(env.mcpUrl, env.mcpToken);
+    mcp = await connectMcp(endpoint.mcpUrl, endpoint.mcpToken);
     const tools = mcp;
-    const session = buildSession(agent, tools.tools, { audio: true, interruptResponse: true });
-    const toolByName = new Map(tools.tools.map((t) => [t.name, t]));
+    const agentTools = toolsForAgent(tools.tools);
+    const writes = agentTools.filter(isWriteTool).length;
+
+    // Checked before the page can open: each of these would otherwise show up mid-call, as an
+    // agent that cannot do anything or a session that dies on its first reply.
+    if (!agentTools.length) throw new HarnessError("contract", "the MCP server lists no tools for the agent: the connector's catalog is empty or MCP_URL points at another server");
+    log(`live: ${agentTools.length} tools for the agent, ${writes} of them writes (held by the confirmation gate until the user says yes)`);
+    if (agentTools.length < tools.tools.length) {
+      // Advisory only: the reads of a portal without a login still work, so this never stops the console.
+      const catalog = await tools.call(CATALOG_TOOL, {}).catch((err) => ({ ok: false, text: "", error: errorText(err) }));
+      const gaps = catalog.ok ? catalogGaps(catalog.text) : [];
+      if (!catalog.ok) log(`live: WARNING: ${CATALOG_TOOL} could not be read (${catalog.error}), so saved portal credentials were not checked`);
+      else if (gaps.length) log(`live: WARNING: no saved credentials for ${gaps.join(", ")}. Tools of ${gaps.length === 1 ? "that portal" : "those portals"} will fail at login: save them with POST /api/credentials on the connector.`);
+    }
+    if (agent.voice) await assertVoiceAvailable(apiKey, agent.voice);
+
+    const session = buildSession(agent, agentTools, { audio: true, interruptResponse: true });
+    const toolByName = new Map(agentTools.map((t) => [t.name, t]));
 
     server = http.createServer(async (req, res) => {
       const { pathname } = new URL(req.url ?? "/", "http://localhost");
@@ -137,8 +177,10 @@ export async function startLive(opts: { port?: number; log?: (msg: string) => vo
       };
 
       const pushPortalState = async () => {
+        // Production: the real legacy system has no /admin endpoints, so there is nothing to read.
+        if (!portalUrl) return;
         try {
-          const s = await readState(env.portalUrl, ["pedidos", "clientes"]);
+          const s = await readState(portalUrl, ["pedidos", "clientes"]);
           emit({ type: "portal.state", pedidos: s.pedidos as Row[], clientes: s.clientes as Row[] });
         } catch (err) {
           emit({ type: "error", source: "portal", message: errorText(err), fatal: false });
@@ -192,7 +234,7 @@ export async function startLive(opts: { port?: number; log?: (msg: string) => vo
         mkdirSync(LOG_DIR, { recursive: true });
         const logFile = path.join(LOG_DIR, `${new Date().toISOString().replace(/[:.]/g, "-")}.jsonl`);
         const normalizer = new LiveNormalizer();
-        const mine: Call = { logFd: openSync(logFile, "a"), over: false, normalizer, gate: new WriteGate(tools.tools), untranscribed: new Set() };
+        const mine: Call = { logFd: openSync(logFile, "a"), over: false, normalizer, gate: new WriteGate(agentTools), untranscribed: new Set() };
         call = mine;
         emit({ type: "status", status: "connecting", logFile: path.relative(HARNESS, logFile) });
         log(`live: call started, log at ${path.relative(process.cwd(), logFile)}`);
@@ -257,8 +299,8 @@ export async function startLive(opts: { port?: number; log?: (msg: string) => vo
           void startCall();
         } else if (msg.type === "stop") {
           endCall("ended");
-        } else if (msg.type === "reset") {
-          resetState(env.portalUrl)
+        } else if (msg.type === "reset" && portalUrl) {
+          resetState(portalUrl)
             .catch((err) => emit({ type: "error", source: "portal", message: errorText(err), fatal: false }))
             .then(pushPortalState);
         }
@@ -269,6 +311,7 @@ export async function startLive(opts: { port?: number; log?: (msg: string) => vo
       });
       browser.on("error", () => browser.terminate());
 
+      emit({ type: "session", mode: target.mode, tools: agentTools.length, writes });
       // The portal tables are useful before the first call, and "reset" works without one.
       void pushPortalState();
     });
@@ -282,7 +325,7 @@ export async function startLive(opts: { port?: number; log?: (msg: string) => vo
       server!.listen(port, "127.0.0.1", resolve);
     });
     const actualPort = (server.address() as AddressInfo).port;
-    return { url: `http://localhost:${actualPort}`, port: actualPort, portalUrl: env.portalUrl, stop };
+    return { url: `http://localhost:${actualPort}`, port: actualPort, portalUrl, stop };
   } catch (err) {
     await stop();
     throw err;
@@ -300,8 +343,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   };
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);
+  let target: LiveTarget;
   try {
-    live = await startLive({ port: Number(process.env.LIVE_PORT ?? 5173) });
+    target = liveTarget(process.argv.slice(2), process.env);
+    live = await startLive(target, { port: Number(process.env.LIVE_PORT ?? 5173) });
   } catch (err) {
     console.error(`live: ${errorText(err)}`);
     process.exit(1);
@@ -311,7 +356,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       "",
       `Live call console: ${live.url}`,
       "  Open it in Chrome and wear headphones (speakers make the agent hear itself).",
-      `  Test portal: ${live.portalUrl} (demo/demo). This is the local test environment, not the real legacy system.`,
+      // Only the host: the URL can carry the token in its path (/mcp/t/<token>).
+      ...(target.mode === "prod"
+        ? [`  MCP server: ${new URL(target.mcpUrl).host}`, "  Production: writes go to the real system; the agent asks for confirmation before saving."]
+        : [`  Test portal: ${live.portalUrl} (demo/demo). This is the local test environment, not the real legacy system.`]),
       `  Logs: ${path.relative(process.cwd(), LOG_DIR)}/<timestamp>.jsonl, one file per call.`,
       "  Ctrl+C to stop.",
     ].join("\n"),

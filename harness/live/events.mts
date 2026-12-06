@@ -13,6 +13,9 @@ export type ErrorSource = "elevenlabs" | "tool" | "portal" | "relay";
 export type ToolEffect = "read" | "write";
 
 export type LiveEvent =
+  // First event of every page connection. In "prod" the relay has no portal to read or reset,
+  // so the page must not offer a reset nor wait for a `portal.state` to prove a write.
+  | { type: "session"; mode: "testenv" | "prod"; tools: number; writes: number }
   // `logFile` comes with "connecting": where this call is being recorded.
   | { type: "status"; status: LiveStatus; detail?: string; logFile?: string }
   // `bargeIn`: the user started talking over the agent, so playback must stop right now.

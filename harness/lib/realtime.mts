@@ -103,7 +103,9 @@ export function buildSession(agent: AgentConfig, tools: McpTool[], mode: Session
         // "bursty" hung a response in testing on 2026-12-06; "realtime" did not.
         pacing: "realtime",
       },
-      ...(agent.voice ? { output: { voice: agent.voice } } : {}),
+      // The format is always sent: the page and the STT check play this audio as 24 kHz PCM, and
+      // a voice must not be able to change it. Accepted with and without a voice on 2026-12-06.
+      output: { format: { type: "audio/pcm", rate: 24_000 }, ...(agent.voice ? { voice: agent.voice } : {}) },
     };
   }
   return session;
@@ -126,6 +128,49 @@ export function parseToolArgs(raw: unknown): Record<string, unknown> | undefined
 // model can tell the user instead of waiting forever for an output.
 export const toolOutputForAgent = (res: ToolResult) => (res.ok ? res.text : JSON.stringify({ error: res.error }));
 
+// How a failed mint is reported. 400/404 usually mean the session names a voice this API key's
+// workspace has not added (library voices are per workspace), which no retry will fix.
+export function mintFailure(status: number, body: string): HarnessError | undefined {
+  if (status >= 200 && status < 300) return undefined;
+  if (status === 401 || status === 403) {
+    // Permission problems never fix themselves; failing fast avoids burning retries.
+    return new HarnessError("contract", `ElevenLabs rejected the API key (${status}): ${body.slice(0, 300)}`);
+  }
+  // These are validation errors (an unknown voice comes back as 400 "invalid_voice_id", checked
+  // on 2026-12-06): retrying the same session cannot fix them.
+  if (status === 400 || status === 404 || status === 422) {
+    const voiceHint = /voice/i.test(body) ? " Add that voice to the workspace of this ELEVENLABS_API_KEY or set AGENT_VOICE to one it has." : "";
+    return new HarnessError("contract", `Realtime session config rejected (${status}): ${body.slice(0, 400)}${voiceHint}`);
+  }
+  return new HarnessError("infra", `mint client secret: HTTP ${status} ${body.slice(0, 300)}`);
+}
+
+// AGENT_VOICE lets a machine whose API key lacks the default voice use another one without
+// editing the agent files, which the harness and the console must keep identical.
+export function withVoiceOverride(agent: AgentConfig, env: Record<string, string | undefined>): AgentConfig {
+  const voice = env.AGENT_VOICE?.trim();
+  return voice ? { ...agent, voice } : agent;
+}
+
+// Checked before the console opens, so a missing voice is a startup error instead of a call that
+// dies on the first agent reply in front of an audience.
+export async function assertVoiceAvailable(apiKey: string, voice: string): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`${API}/v1/voices/${encodeURIComponent(voice)}`, { headers: { "xi-api-key": apiKey }, signal: AbortSignal.timeout(10_000) });
+  } catch (err) {
+    throw new HarnessError("infra", `ElevenLabs voice check: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (res.ok) return;
+  const body = (await res.text()).slice(0, 300);
+  if (res.status === 400 || res.status === 404) {
+    throw new HarnessError("contract", `voice ${voice} is not available to this ELEVENLABS_API_KEY (${res.status}): add it to the workspace from the Voice Library, or set AGENT_VOICE to a voice the workspace has. ${body}`);
+  }
+  // A key without voices_read can still speak with the voice; the mint will tell if it cannot.
+  if (res.status === 401 || res.status === 403) return;
+  throw new HarnessError("infra", `ElevenLabs voice check: HTTP ${res.status} ${body}`);
+}
+
 async function mintClientSecret(apiKey: string, session: Record<string, unknown>): Promise<string> {
   const res = await fetch(`${API}/v1/convai/realtime/client_secrets`, {
     method: "POST",
@@ -134,12 +179,8 @@ async function mintClientSecret(apiKey: string, session: Record<string, unknown>
     signal: AbortSignal.timeout(10_000),
   });
   const body = await res.text();
-  if (res.status === 401 || res.status === 403) {
-    // Permission problems never fix themselves; failing fast avoids burning retries.
-    throw new HarnessError("contract", `ElevenLabs rejected the API key (${res.status}): ${body.slice(0, 300)}`);
-  }
-  if (res.status === 422) throw new HarnessError("contract", `Realtime session config rejected: ${body.slice(0, 400)}`);
-  if (!res.ok) throw new HarnessError("infra", `mint client secret: HTTP ${res.status} ${body.slice(0, 300)}`);
+  const failure = mintFailure(res.status, body);
+  if (failure) throw failure;
   return JSON.parse(body).value as string;
 }
 

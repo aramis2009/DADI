@@ -10,6 +10,7 @@
     "harness": "node --env-file-if-exists=.env.local run.mts",
     "harness:testenv": "node --env-file-if-exists=.env.local run.mts --testenv --cases cases.testenv.json",
     "live": "node --env-file-if-exists=.env.local live/server.mts",
+    "live:prod": "node --env-file-if-exists=.env.local live/server.mts --prod",
     "live:smoke": "node --env-file-if-exists=.env.local live/smoke.mts",
     "fixture": "node fixture-mcp.mts",
     "typecheck": "tsc --noEmit"

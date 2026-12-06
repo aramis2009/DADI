@@ -7,10 +7,11 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { checkAudio, checkState, checkTurns, checkVoice, match, type AudioTurn } from "./lib/check.mts";
 import { CONFIRM_WITHIN_TURNS, WriteGate, argsKey, callThroughGate, entitiesIn, nameMatch, annotateNames, type Held } from "./lib/gate.mts";
-import { isWriteTool, type McpTool, type ToolResult } from "./lib/mcp.mts";
+import { isWriteTool, toolsForAgent, type McpTool, type ToolResult } from "./lib/mcp.mts";
 import { pcmToWav, rms, seconds, silence, stripTags, wordRecall } from "./lib/audio.mts";
 import { caseProblems, runConcurrency, runHarness, type Cases, type Options } from "./run.mts";
-import { buildSession, parseToolArgs, type RtEvent, type ToolCall } from "./lib/realtime.mts";
+import { buildSession, mintFailure, parseToolArgs, withVoiceOverride, type RtEvent, type ToolCall } from "./lib/realtime.mts";
+import { catalogGaps, liveTarget } from "./live/target.mts";
 import { AudioClock, LiveNormalizer, MAX_TOOL_ROUNDS, base64Bytes, toolDisplay, toolResultEvent, type LiveEvent } from "./live/events.mts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -568,8 +569,53 @@ await test("live: audio clock and session config", () => {
   assert.equal((buildSession(agent, tools, { audio: false }) as { audio?: unknown }).audio, undefined);
   // A configured voice goes to the audio output; without one Eleven keeps its default voice.
   const voiced = buildSession({ ...agent, voice: "fer-id" }, tools, { audio: true }) as { audio: { output?: { voice: string } } };
-  assert.deepEqual(voiced.audio.output, { voice: "fer-id" });
-  assert.equal((buildSession(agent, tools, { audio: true }) as { audio: { output?: unknown } }).audio.output, undefined);
+  // The format is pinned: the page and the STT check both play the agent's audio as 24 kHz PCM.
+  assert.deepEqual(voiced.audio.output, { format: { type: "audio/pcm", rate: 24_000 }, voice: "fer-id" });
+  assert.equal((buildSession({ ...agent, voice: "fer-id" }, tools, { audio: false }) as { audio?: unknown }).audio, undefined);
+  assert.deepEqual((buildSession(agent, tools, { audio: true }) as { audio: { output?: unknown } }).audio.output, { format: { type: "audio/pcm", rate: 24_000 } });
+});
+
+await test("prod: target selection, voice override, mint errors and catalog gaps", async () => {
+  const prodEnv = { MCP_URL: "https://dadi.example/mcp", MCP_TOKEN: "dadi_x" };
+  assert.deepEqual(liveTarget([], {}), { mode: "testenv", agentFile: "cases.testenv.json" });
+  // An MCP_URL left in .env.local for the harness must not silently turn the console into prod.
+  assert.deepEqual(liveTarget([], prodEnv), { mode: "testenv", agentFile: "cases.testenv.json" });
+  assert.deepEqual(liveTarget(["--prod"], prodEnv), { mode: "prod", agentFile: "agent.prod.json", mcpUrl: prodEnv.MCP_URL, mcpToken: "dadi_x" });
+  assert.deepEqual(liveTarget(["--prod", "--agent", "otro.json"], prodEnv), { mode: "prod", agentFile: "otro.json", mcpUrl: prodEnv.MCP_URL, mcpToken: "dadi_x" });
+  assert.throws(() => liveTarget(["--prod"], { MCP_TOKEN: "dadi_x" }), /MCP_URL/);
+  assert.throws(() => liveTarget(["--prod"], { MCP_URL: prodEnv.MCP_URL }), /MCP_TOKEN/);
+  assert.throws(() => liveTarget(["--prod"], { ...prodEnv, MCP_URL: "not a url" }), /MCP_URL/);
+  // The token can write to the real system: cleartext only to a connector on this machine.
+  assert.throws(() => liveTarget(["--prod"], { ...prodEnv, MCP_URL: "http://dadi.example/mcp" }), /https/);
+  assert.equal(liveTarget(["--prod"], { ...prodEnv, MCP_URL: "http://127.0.0.1:8787/mcp" }).mode, "prod");
+  assert.deepEqual(toolsForAgent([{ name: "dadi_catalog", inputSchema: {} }, { name: "buscar", inputSchema: {} }]).map((t) => t.name), ["buscar"]);
+
+  const agent = { model: "m", instructions: "i", voice: "file-voice" };
+  assert.equal(withVoiceOverride(agent, {}).voice, "file-voice");
+  assert.equal(withVoiceOverride(agent, { AGENT_VOICE: " env-voice " }).voice, "env-voice");
+  assert.equal(withVoiceOverride(agent, { AGENT_VOICE: "" }).voice, "file-voice");
+  // Every agent file carries the same voice, so the harness and the console sound alike.
+  const voices = await Promise.all(["cases.json", "cases.testenv.json", "agent.prod.json"].map(async (f) => (JSON.parse(await readFile(path.join(HERE, f), "utf8")) as Cases).agent.voice));
+  assert.equal(new Set(voices).size, 1);
+  assert.ok(voices[0]);
+
+  // A voice that is not in the workspace is a setup problem: never retried, and it says what to do.
+  for (const status of [400, 404, 422]) assert.equal(mintFailure(status, "invalid_voice_id")?.kind, "contract");
+  assert.match(mintFailure(400, '{"code":"invalid_voice_id"}')!.message, /AGENT_VOICE/);
+  // Only a rejection about the voice sends the developer to look at the voice.
+  assert.doesNotMatch(mintFailure(400, '{"code":"invalid_turn_detection"}')!.message, /AGENT_VOICE/);
+  assert.equal(mintFailure(401, "")?.kind, "contract");
+  assert.equal(mintFailure(503, "")?.kind, "infra");
+  assert.equal(mintFailure(200, ""), undefined);
+
+  const catalog = JSON.stringify([
+    { site: "erp", credentials: "missing (save them with POST /api/credentials)" },
+    { site: "crm", credentials: "saved" },
+    { site: "web", credentials: "not needed" },
+  ]);
+  assert.deepEqual(catalogGaps(catalog), ["erp"]);
+  assert.deepEqual(catalogGaps("not json"), []);
+  assert.deepEqual(catalogGaps(JSON.stringify({ sites: [{ site: "x", credentials: "missing" }] })), ["x"]);
 });
 
 console.log(`\nselftest: ${n} passed`);

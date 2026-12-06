@@ -13,6 +13,11 @@ export type McpTool = { name: string; title?: string; description?: string; inpu
 export type GateStatus = "needs_confirmation" | "confirmed";
 export type ToolResult = { ok: boolean; text: string; latencyMs: number; error?: string; status?: GateStatus };
 
+// The connector's meta tool for developers. A caller never needs it, and offered to the agent it
+// is one more thing to call instead of answering. Shared so the harness tests the exact tool set
+// the live console gives the agent.
+export const CATALOG_TOOL = "dadi_catalog";
+export const toolsForAgent = (tools: McpTool[]) => tools.filter((t) => t.name !== CATALOG_TOOL);
 export const isWriteTool = (t: McpTool) => t.annotations?.readOnlyHint === false || t.annotations?.destructiveHint === true;
 export type McpConnection = {
   tools: McpTool[];

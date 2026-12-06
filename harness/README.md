@@ -104,10 +104,11 @@ The cases above replay scripted turns. The console is for the other question: wh
 
 ```bash
 npm run live          # test environment + console on http://localhost:5173 (LIVE_PORT=5180 to change)
+npm run live:prod     # the same console against the deployed connector: writes go to the real system
 npm run live:smoke    # no microphone: asks for an order with a synthesized voice, says "sí" to the confirmation, checks one write
 ```
 
-Open the URL in **Chrome** and wear **headphones**: through speakers the agent hears its own voice, takes it for you talking, and interrupts itself. It runs against the local test environment, not the real legacy system; it needs `ELEVENLABS_API_KEY` in `.env.local`, and every call spends credits.
+Open the URL in **Chrome** and wear **headphones**: through speakers the agent hears its own voice, takes it for you talking, and interrupts itself. `npm run live` runs against the local test environment, not the real legacy system; `npm run live:prod` is described in [Against production](#against-production). Both need `ELEVENLABS_API_KEY` in `.env.local`, and every call spends credits.
 
 ```
 browser  ⇄  ws://localhost:5173/call  ⇄  relay (live/server.mts)  ⇄  wss + Bearer  ⇄  Eleven Realtime
@@ -116,6 +117,8 @@ browser  ⇄  ws://localhost:5173/call  ⇄  relay (live/server.mts)  ⇄  wss +
 ```
 
 The relay exists because a browser cannot set the `Authorization` header on a WebSocket, and so that the API key never reaches the page. It runs the tools itself and only answers the local machine.
+
+Before it listens, the relay checks what a call would otherwise trip over, in both modes: the MCP server must list at least one tool for the agent (it prints how many, and how many are writes), the portals in the connector's `dadi_catalog` should have saved credentials (a warning if not), and the agent's voice must be available to the API key. `dadi_catalog` itself is a tool for developers and is never offered to the voice agent.
 
 ### What the page shows
 
@@ -140,7 +143,7 @@ The page is an Apple-style call screen in dark mode (FaceTime/Siri): two panels 
 | Grey ring | never confirmed, replaced, or cut by the hang-up | No se confirmó, así que no se guardó nada |
 
 - **Technical detail of a call.** Click any step: tool name, catalog title and effect, the arguments as JSON, the requests the connector made against the portal (when the output lists them), and the exact output string the agent received (pretty-printed if it is JSON, "Ver texto exacto" for the literal string), with its size in bytes and the latency.
-- **Proof card**, at the bottom. After a write, a green card **Está en el sistema** shows the row that is new or changed in the portal (`Pedido 1 · 5 tornillos, ACME LTDA`). It is built from the difference between the `portal.state` before and after the call, not from what the tool answered. If a write reports success and the portal did not change, the card is red: **No está en el sistema**.
+- **Proof card**, at the bottom. After a write, a green card **Está en el sistema** shows the row that is new or changed in the portal (`Pedido 1 · 5 tornillos, ACME LTDA`). It is built from the difference between the `portal.state` before and after the call, not from what the tool answered. If a write reports success and the portal did not change, the card is red: **No está en el sistema**. Production has no such read-back: see [Against production](#against-production).
 
 **Errors** (microphone permission, the relay being down, ElevenLabs, a tool that was not run) appear in a red-edged notice at the top.
 
@@ -158,6 +161,7 @@ The page and the log share one event stream, defined in `live/events.mts`. Every
 
 | Event | Fields | Meaning |
 |---|---|---|
+| `session` | `mode`, `tools`, `writes` | First event of every page connection. `mode` is `testenv` or `prod`; `tools` is how many tools the agent was given and `writes` how many of them the confirmation gate holds back. The page does not act on it yet. |
 | `status` | `status`, `detail?`, `logFile?` | `connecting`, `ready` (in a call, waiting for you), `listening` (you are speaking), `thinking`, `speaking`, `ended`, `error`. |
 | `user.speech_started` | `itemId`, `bargeIn` | The VAD heard you. `bargeIn: true` means you talked over the agent: playback stops at once. |
 | `user.speech_stopped` | `itemId` | The VAD decided your turn was over. |
@@ -165,11 +169,11 @@ The page and the log share one event stream, defined in `live/events.mts`. Every
 | `agent.transcript` | `responseId`, `itemId`, `text`, `final`, `interrupted?` | The agent's words, with expressive tags like `[happy]` removed. `text` is always the whole reply so far. |
 | `tool.call` | `id`, `name`, `args`, `title?`, `effect?` | A tool the agent decided to call. `title` is the tool's human name in the catalog (MCP `annotations.title`, else `title`). `effect` is `write` for the tools the confirmation gate holds back (`readOnlyHint: false` or `destructiveHint: true`), `read` for `readOnlyHint: true`, and absent when the tool declares neither. The relay adds both from the MCP tool list. |
 | `tool.result` | `id`, `ok`, `latencyMs`, `output`, `bytes`, `status?` | `output` is byte for byte the string the agent received; `bytes` is its size in UTF-8. `status` is set by the confirmation gate: `needs_confirmation` means the write **did not run** and `output` is the gate's answer; `confirmed` means it ran after the user answered. Reads have no `status`. |
-| `portal.state` | `pedidos`, `clientes` | The portal's own records, read from `/admin/*.json` after every tool result, on connect and on reset. |
+| `portal.state` | `pedidos`, `clientes` | The portal's own records, read from `/admin/*.json` after every tool result, on connect and on reset. Never sent in `prod`. |
 | `latency` | `ms`, `responseId` | From the moment you stopped talking to the first agent audio: the silence a caller sits through, the VAD's wait included. |
 | `error` | `source`, `message`, `fatal` | `source` is `elevenlabs`, `tool`, `portal` or `relay`. Only a `fatal` error ends the call. |
 
-Agent audio travels beside this stream as `{ "type": "audio", "responseId", "audio" }` (base64 PCM16, 24 kHz, mono) and is never logged. The page sends `start`, `stop`, `reset` (portal back to its initial data) and the microphone as `input_audio_buffer.append`.
+Agent audio travels beside this stream as `{ "type": "audio", "responseId", "audio" }` (base64 PCM16, 24 kHz, mono) and is never logged. The page sends `start`, `stop`, `reset` (portal back to its initial data; ignored in `prod`) and the microphone as `input_audio_buffer.append`.
 
 To list the writes of a call and what happened to each:
 
@@ -181,6 +185,45 @@ Two things that are easy to misread on the screen:
 
 - The agent often announces what it will do ("Voy a crear el pedido…") and calls the tool in the same response. That sentence arrives in one burst and keeps playing while the tools already run.
 - A tool call inside a response that was cancelled by your interruption is not run, and the console says so. One inside a response that had already completed is run, even if you started talking a moment before.
+
+### Against production
+
+`npm run live:prod` (the same as `npm run live -- --prod`) points the console at the deployed connector instead of the test environment. **Every write you confirm on the call is stored in the real legacy system.**
+
+```bash
+# .env.local
+ELEVENLABS_API_KEY=...
+MCP_URL=https://<connector host>/mcp
+MCP_TOKEN=dadi_...
+AGENT_VOICE=...        # optional, see "ElevenLabs API key"
+```
+
+The token and the portal credentials come from the connector, once per person:
+
+```bash
+# 1. Your token. It is shown once; asking again with the same email invalidates the previous one.
+curl -s https://<connector host>/api/token -H 'content-type: application/json' -d '{"email":"you@example.com"}'
+# 2. Your login for each mapped portal that needs one. "site" is the host of the portal's origin (GET /api/info lists the origins).
+curl -s https://<connector host>/api/credentials -H 'authorization: Bearer dadi_...' -H 'content-type: application/json' \
+  -d '{"site":"portal.example.com","user":"...","pass":"..."}'
+```
+
+What `--prod` does:
+
+- Connects to `MCP_URL` with `Authorization: Bearer $MCP_TOKEN` and gives the agent every tool of the connector's catalog except `dadi_catalog`.
+- Uses the agent in `agent.prod.json`: the rules of the test environment's agent (search before asserting, the confirmation flow, the name verdicts) without anything specific to the test portal, because the production tool names are not known here. `--agent other.json` uses another file, in both modes.
+- Keeps the confirmation gate exactly as in the test environment: the first call to a write tool is answered with `needs_confirmation` and nothing is stored until you say yes. Which tools are writes comes from the connector's MCP annotations.
+- Runs the startup checks above and stops on the first hard failure: `MCP_URL` or `MCP_TOKEN` missing, no tools, voice not available. Portals without saved credentials are a warning: their tools will fail at login, the rest still work.
+- Prints the host of the MCP server at startup, never the token.
+
+What it does not do:
+
+- It does not start the test environment, and `MCP_URL` alone never selects production: without `--prod` the console is always the test environment, even if `.env.local` has `MCP_URL` set for the harness.
+- It never reads or resets the portal. The real system has no `/admin` endpoints, so there is no `portal.state`: the portal tables in the drawer stay empty and "Reiniciar portal" is ignored by the relay.
+- It cannot prove a write. A confirmed write shows as a done step with the connector's answer, but no proof card, because there is no portal snapshot to build it from. A step without an error only means the MCP call did not fail: a legacy portal can answer a failed save with a normal page (a validation message, an expired session), so look at the record in the portal to be sure. A write that fails still shows as a red step.
+- It does not open the relay to the network: it still only answers `localhost`, so the console cannot be shared by URL. The API key and the connector token stay in the relay process.
+
+`npm run live:smoke` and the harness cases are not affected: they keep running against the test environment or the fixture.
 
 ## Text and audio
 
@@ -292,3 +335,5 @@ Every failure has a kind, which says where to look:
 - **Speech to text**: only for `--audio`, the independent check of the agent's voice.
 
 `--level mcp` and `npm test` need no key.
+
+The three agent files (`cases.json`, `cases.testenv.json`, `agent.prod.json`) carry the same `agent.voice`, a Voice Library voice. A library voice only works after it is added to the workspace the API key belongs to; if it is not there, the console stops at startup and an `--audio` run fails with a `contract` error that says so. Either add the voice, or set `AGENT_VOICE=<voice_id>` in `.env.local` to use one the workspace has, for the harness and the console alike.
