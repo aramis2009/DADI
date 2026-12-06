@@ -17,9 +17,10 @@ class UpgradeReplayTest(unittest.TestCase):
         old = {"id": "s", "operaciones": {"buscar": {
             "inputs": {"q": {"targets": [[0, "body.q"]], "muestra": "acme", "valores": ["acme"]}},
             "pasos": [{"method": "POST", "url": "https://s.cl/b", "pagina": "https://s.cl/p",
+                       "respuesta": {"titulo": "Resultados", "mime": "text/html"},
                        "campos": {"body.q": {"campo": "q", "tipo": "parametro", "donde": "body", "muestra": "acme"},
                                   "body.btn": {"campo": "btn", "tipo": "boton", "donde": "body"}}}]},
-            "nuevo": {"inputs": {}, "formulario": {"accion": "/n", "campos": {"x": {"campo": "x", "tipo": "constante"}}}}},
+            "nuevo": {"inputs": {}, "formulario": {"accion": "/n", "boton": "Guardar", "campos": {"x": {"campo": "x", "tipo": "constante"}}}}},
             "login": {"campos": {"u": {"campo": "u", "tipo": "usuario"}, "p": {"campo": "p", "tipo": "secreto"}}}}
         new = D.upgrade_replay(old)
         st = new["operations"]["buscar"]["steps"][0]
@@ -28,6 +29,8 @@ class UpgradeReplayTest(unittest.TestCase):
         self.assertEqual(st["fields"]["body.btn"]["kind"], "button")
         self.assertEqual(new["operations"]["buscar"]["inputs"]["q"]["values"], ["acme"])
         self.assertEqual(new["operations"]["nuevo"]["form"]["action"], "/n")
+        self.assertEqual(new["operations"]["nuevo"]["form"]["button"], "Guardar")
+        self.assertEqual(st["response"], {"title": "Resultados", "mime": "text/html"})
         self.assertEqual(new["operations"]["nuevo"]["form"]["fields"]["x"]["kind"], "constant")
         self.assertEqual([f["kind"] for f in new["login"]["fields"].values()], ["user", "secret"])
 

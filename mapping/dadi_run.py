@@ -54,7 +54,7 @@ _OLD_KEYS = {"operaciones": "operations", "pasos": "steps", "formulario": "form"
              "tipo": "kind", "donde": "location", "muestra": "sample", "valores": "values", "opciones": "options",
              "pagina": "page", "titulo": "title", "posicion": "position", "accion": "action", "sin_verificar": "unverified",
              "desde": "source", "requerido": "required", "verbo": "verb", "uso_pct": "usage_pct", "evidencia": "evidence",
-             "prefijo": "prefix"}
+             "prefijo": "prefix", "boton": "button", "respuesta": "response"}
 _OLD_KINDS = {"usuario": "user", "secreto": "secret", "boton": "button", "constante": "constant", "parametro": "parameter",
               "dependencia": "dependency", "sesion": "session", "estado_pagina": "page_state"}
 
@@ -84,6 +84,8 @@ def upgrade_replay(replay):
             st = _renamed(st)
             if "fields" in st:
                 st["fields"] = _upgrade_fields(st["fields"])
+            if isinstance(st.get("response"), dict):
+                st["response"] = _renamed(st["response"])
             steps.append(st)
         if "steps" in op:
             op["steps"] = steps
