@@ -597,7 +597,7 @@
           <h2 class="card-heading" id="step-tools">4. Herramientas disponibles</h2>
           <ul class="tools-list" id="toolsList">
             <li class="tool-row">
-              <code class="tool-name">dadi_catalogo</code>
+              <code class="tool-name">dadi_catalog</code>
               <span class="tool-desc">Cargando el catálogo…</span>
             </li>
           </ul>
@@ -647,11 +647,11 @@
       mcpUrl = info.mcp_url || mcpUrl;
       mcpUrlEl.textContent = mcpUrl;
       renderCmd();
-      toolsList.replaceChildren(toolRow('dadi_catalogo', 'Lista los portales mapeados y sus acciones'));
+      toolsList.replaceChildren(toolRow('dadi_catalog', 'Lista los portales mapeados y sus acciones'));
       for (const t of info.tools) {
-        const efecto = t.efecto === 'write' ? 'escribe en el portal' : 'solo lectura';
-        const uso = t.uso_pct != null ? ` · uso ${t.uso_pct}%` : '';
-        toolsList.append(toolRow(t.name, `${t.title} · ${t.sitio} · ${efecto}${uso}`));
+        const effect = t.effect === 'write' ? 'escribe en el portal' : 'solo lectura';
+        const usage = t.usage_pct != null ? ` · uso ${t.usage_pct}%` : '';
+        toolsList.append(toolRow(t.name, `${t.title} · ${t.site} · ${effect}${usage}`));
       }
     }).catch(() => {
       toolsList.replaceChildren(toolRow('—', 'No se pudo cargar el catálogo'));

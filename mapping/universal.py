@@ -1,16 +1,15 @@
-"""Reglas universales de DADI: valen para cualquier sitio y cualquier stack, sin nada específico de un portal.
+"""DADI universal rules: they hold for any site and any stack, with nothing specific to one portal.
 
-Las usan mapper.py (al mapear) y dadi_run.py (al repetir), para que los dos lean las respuestas igual.
+Used by mapper.py (when mapping) and dadi_run.py (when replaying), so both read responses the same way.
 
-La lista de hosts de telemetría, las rutas de telemetría propias y la inferencia de ids en rutas
-vienen de har2sdk (MIT, Copyright (c) 2026 Mersbyte, https://github.com/Mersbyte/har2sdk),
-portadas a Python. Ver NOTICE.
+The telemetry host list, the first-party telemetry paths and the id inference in URL paths come from
+har2sdk (MIT, Copyright (c) 2026 Mersbyte, https://github.com/Mersbyte/har2sdk), ported to Python. See NOTICE.
 """
 import json, re
 from html.parser import HTMLParser
 from urllib.parse import parse_qsl, urlsplit
 
-# ---------------------------------------------------------------- ruido (har2sdk, MIT)
+# ---------------------------------------------------------------- noise (har2sdk, MIT)
 TRACKER_HOSTS = [
     "google-analytics.com", "analytics.google.com", "googletagmanager.com", "doubleclick.net", "googlesyndication.com",
     "googleadservices.com", "adservice.google.com", "stats.g.doubleclick.net", "facebook.net", "connect.facebook.net",
@@ -26,7 +25,7 @@ TRACKER_HOSTS = [
     "track.hubspot.com", "hs-analytics.net", "hs-banner.com", "optimizely.com", "braze.com", "braze.eu",
     "statsigapi.net", "plausible.io", "stats.wp.com", "mxpnl.com", "sentry-cdn.com", "smartlook.com", "mouseflow.com",
     "adsrvr.org", "doubleverify.com", "cookiebot.com", "usercentrics.eu", "trustarc.com",
-    # además de har2sdk: frecuentes en portales de LatAm
+    # not in har2sdk: common on Latin American portals
     "fonts.googleapis.com", "fonts.gstatic.com", "matomo.cloud", "piwik.pro", "yandex.ru", "zopim.com", "tawk.to",
 ]
 
@@ -37,7 +36,7 @@ def is_tracker_host(host):
 
 
 def fire_and_forget(method, status, res_text, res_json):
-    """Un POST/PUT cuya respuesta no trae datos (204, vacía o un {ok} pelado): así se ven los beacons."""
+    """A POST/PUT whose response carries no data (204, empty or a bare {ok}): that is what beacons look like."""
     if method in ("GET", "HEAD", "DELETE"):
         return False
     if status in (202, 204) or not (res_text or "").strip():
@@ -48,7 +47,7 @@ def fire_and_forget(method, status, res_text, res_json):
 
 
 def first_party_telemetry(method, host, path, query, status, res_text, res_json):
-    """Telemetría que vive en el mismo origen del sitio (rutas conocidas de har2sdk)."""
+    """Telemetry served from the site's own origin (known paths from har2sdk)."""
     qk = [k for k, _ in parse_qsl(query or "")]
     hn = (host or "").split(":")[0]
     if re.search(r"^/(g|j|r)/collect$|^/collect$", path) and ("tid" in qk or "v" in qk or method == "POST"):
@@ -69,7 +68,7 @@ def first_party_telemetry(method, host, path, query, status, res_text, res_json)
 STATIC_EXT = re.compile(r"\.(js|mjs|cjs|css|map|png|jpe?g|gif|svg|webp|avif|ico|bmp|woff2?|ttf|otf|eot|mp4|webm|mp3|wav|ogg|m4a|wasm)$", re.I)
 STATIC_MIME = re.compile(r"^(image|font|audio|video)/|javascript|ecmascript|text/css", re.I)
 
-# ---------------------------------------------------------------- ids en rutas (har2sdk, MIT)
+# ---------------------------------------------------------------- ids in URL paths (har2sdk, MIT)
 _UUID = re.compile(r"^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$", re.I)
 _INT = re.compile(r"^-?\d+$")
 _HEXID = re.compile(r"^[0-9a-f]{12,}$", re.I)
@@ -80,7 +79,7 @@ _VERSION = re.compile(r"^v\d+(\.\d+)*$", re.I)
 _EMAIL = re.compile(r"^[^\s@/]+@[^\s@/]+\.[A-Za-z]{2,}$")
 _PHONE = re.compile(r"^\+\d{7,15}$")
 _API_WORD = re.compile(r"^(api|apis|rest|version|versions|v)$", re.I)
-_RUT = re.compile(r"^\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]$")  # además de har2sdk: RUT/RUN chileno
+_RUT = re.compile(r"^\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]$")  # not in har2sdk: Chilean RUT/RUN
 
 
 def looks_like_words(seg):
@@ -91,7 +90,7 @@ def looks_like_words(seg):
 
 
 def is_value_segment(seg, prev=None):
-    """¿Este segmento de ruta es un valor (id) y no el nombre de un recurso?"""
+    """Is this path segment a value (an id) rather than the name of a resource?"""
     if not seg or _VERSION.match(seg):
         return False
     if re.search(r"\s", seg.strip()) or len(seg) > 80:
@@ -122,14 +121,14 @@ def template_path(path):
     return "/".join(out) or "/"
 
 
-# ---------------------------------------------------------------- secretos
+# ---------------------------------------------------------------- secrets
 SECRET_NAME = re.compile(r"pass|clave|contrase|pwd|secret|\bpin\b", re.I)
 USER_NAME = re.compile(r"user|usuario|login|email|correo|mail|\brut\b|\brun\b|dni|cuenta|account|nombre_?usuario|username", re.I)
-SECRET_MARK, USER_MARK = "<secreto>", "<usuario>"
+SECRET_MARK, USER_MARK = "<secret>", "<user>"
 
 
 def mask_secrets(obj, secret_values=(), user_values=()):
-    """Reemplaza contraseñas (por nombre de campo o por valor conocido) para que nunca queden en los artefactos."""
+    """Replaces passwords (by field name or by known value) so they never end up in any artifact."""
     sv = {v for v in secret_values if v}
     uv = {v for v in user_values if v}
     if isinstance(obj, dict):
@@ -151,10 +150,10 @@ def mask_secrets(obj, secret_values=(), user_values=()):
     return obj
 
 
-# ---------------------------------------------------------------- formularios HTML
+# ---------------------------------------------------------------- HTML forms
 class _FormParser(HTMLParser):
-    """Lee controles de formulario con su tipo, valor, opciones y etiqueta visible (label for, placeholder,
-    aria-label o el texto que está justo antes, como en las tablas de los portales viejos)."""
+    """Reads form controls with their type, value, options and visible label (label for, placeholder,
+    aria-label, or the text right before the control, as in the table layouts of old portals)."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -228,7 +227,7 @@ class _FormParser(HTMLParser):
 
 
 def parse_controls(html):
-    """Lista de controles de formulario del HTML, con su etiqueta visible ya resuelta."""
+    """Form controls of an HTML page, with their visible label already resolved."""
     p = _FormParser()
     try:
         p.feed(html or "")
@@ -245,8 +244,8 @@ def parse_controls(html):
 
 
 def form_state(html):
-    """Lo que el navegador mandaría por defecto: valores de inputs (ocultos y visibles), opción elegida
-    de cada select, checkboxes marcados y textareas. {name: value}"""
+    """What the browser would submit by default: input values (hidden and visible), the selected option
+    of each select, checked checkboxes and textareas. {name: value}"""
     st = {}
     for c in parse_controls(html):
         t = c["type"]
@@ -256,23 +255,23 @@ def form_state(html):
             if c.get("checked"):
                 st[c["name"]] = c["value"] or "on"
             continue
-        st[c["name"]] = c.get("value") or ""   # si se repite (respuestas parciales sumadas), gana la última
+        st[c["name"]] = c.get("value") or ""   # if repeated (partial responses appended), the last one wins
     return st
 
 
-# ---------------------------------------------------------------- valores frescos en cualquier respuesta
+# ---------------------------------------------------------------- fresh values in any response
 def _esc(s):
     return re.escape(s)
 
 
 def fresh_value(field, text):
-    """Busca el valor actual de un campo en una respuesta, sea HTML completo, respuesta parcial XML (JSF),
-    delta separado por barras (UpdatePanel) o JSON. Si aparece varias veces gana la última (la más nueva).
-    Universal: no sabe de frameworks, solo de formatos."""
+    """Finds the current value of a field in a response: full HTML, partial XML response (JSF), pipe-delimited
+    delta (UpdatePanel) or JSON. If it appears several times, the last (newest) one wins.
+    Universal: it knows formats, not frameworks."""
     if not text or not field:
         return None
     f = _esc(field)
-    best = None   # (posición, valor)
+    best = None   # (position, value)
     for m in re.finditer(r"<input\b[^>]*\bname=[\"']" + f + r"[\"'][^>]*>", text, re.I):
         v = re.search(r"\bvalue=[\"']([^\"']*)[\"']", m.group(0), re.I)
         best = (m.start(), _unescape(v.group(1)) if v else "")
@@ -295,12 +294,12 @@ def _unescape(s):
 
 
 def partial_fragments(text):
-    """Fragmentos HTML de respuestas parciales (CDATA de <update>, deltas) para leer sus formularios."""
+    """HTML fragments inside partial responses (CDATA of <update>, deltas), to read their forms."""
     frags = re.findall(r"<!\[CDATA\[(.*?)\]\]>", text or "", re.S)
     return "\n".join(frags)
 
 
-# ---------------------------------------------------------------- contexto que deja cada respuesta
+# ---------------------------------------------------------------- context left by each response
 def leaf_values(obj, prefix=""):
     if isinstance(obj, dict):
         for k, v in obj.items():
@@ -313,8 +312,8 @@ def leaf_values(obj, prefix=""):
 
 
 def response_values(text, mime, headers):
-    """Pares (ruta, valor) que una respuesta deja disponibles para requests siguientes.
-    Los nombres de ruta son los mismos en mapper.py (para encontrar dependencias) y en dadi_run.py (para resolverlas)."""
+    """(path, value) pairs a response makes available to later requests.
+    Path names are shared by mapper.py (to find dependencies) and dadi_run.py (to resolve them)."""
     out = []
     t = text or ""
     js = None
@@ -350,17 +349,17 @@ def response_values(text, mime, headers):
 
 
 def is_login_page(text):
-    """Una página con un campo de contraseña es la de login (universal)."""
+    """A page with a password field is the login page (universal)."""
     return bool(re.search(r"<input\b[^>]*type=[\"']?password", text or "", re.I))
 
 
-# ---------------------------------------------------------------- resumen legible de una respuesta
+# ---------------------------------------------------------------- readable summary of a response
 def html_tables(html, max_rows=50):
-    """Tablas HTML como listas de registros {encabezado: valor}."""
+    """HTML tables as lists of records {header: value}."""
     tables = []
     for tm in re.finditer(r"<table\b.*?</table>", html or "", re.S | re.I):
         if re.search(r"<(input|select|textarea)\b", tm.group(0), re.I):
-            continue   # una tabla de formulario no es un dato
+            continue   # a form layout table is not data
         rows = []
         for rm in re.finditer(r"<tr\b.*?</tr>", tm.group(0), re.S | re.I):
             cells = [re.sub(r"\s+", " ", _unescape(re.sub(r"<[^>]+>", " ", c))).strip()
@@ -381,7 +380,7 @@ MSG_HINT = re.compile(r"(msg|mensaje|message|alert|aviso|error|exito|success|inf
 
 
 def html_messages(html):
-    """Mensajes al usuario: elementos con id o class que indican mensaje, alerta o error."""
+    """Messages to the user: elements whose id or class says message, alert or error."""
     out = []
     for m in re.finditer(r"<(span|div|p|li|label|td)\b([^>]*)>(.*?)</\1>", html or "", re.S | re.I):
         attrs = m.group(2)
@@ -394,17 +393,17 @@ def html_messages(html):
 
 
 def summarize(status, url, mime, text, headers=None, raw=b""):
-    """Lo que ve el agente: JSON tal cual; HTML como título, mensajes, tablas, campos y texto; archivos como metadatos."""
+    """What the agent sees: JSON as is; HTML as title, messages, tables, fields and text; files as metadata."""
     hdr = {k.lower(): v for k, v in (headers or [])}
     disp = hdr.get("content-disposition", "")
     if "attachment" in disp or re.search(r"pdf|excel|spreadsheet|msword|officedocument|octet-stream|zip", mime or ""):
         import base64
         fn = re.search(r"filename\*?=(?:UTF-8'')?\"?([^\";]+)", disp)
-        out = {"status": status, "url": url, "archivo": fn.group(1) if fn else None, "mime": mime, "bytes": len(raw or b"")}
+        out = {"status": status, "url": url, "file": fn.group(1) if fn else None, "mime": mime, "bytes": len(raw or b"")}
         if raw and len(raw) <= 300_000:
             out["base64"] = base64.b64encode(raw).decode()
         if re.search(r"csv|text/", mime or "") and text:
-            out["texto"] = text[:4000]
+            out["text"] = text[:4000]
         return out
     t = text or ""
     if t.strip()[:1] in ("{", "["):
@@ -418,13 +417,112 @@ def summarize(status, url, mime, text, headers=None, raw=b""):
         title = re.search(r"<title>(.*?)</title>", t, re.I | re.S)
         body = re.sub(r"<(script|style|noscript)\b.*?</\1>", " ", t, flags=re.S | re.I)
         visible = re.sub(r"\s+", " ", _unescape(re.sub(r"<[^>]+>", " ", body))).strip()
-        campos = {c["label"] or c["name"]: c.get("value") for c in parse_controls(t)
+        fields = {c["label"] or c["name"]: c.get("value") for c in parse_controls(t)
                   if c["type"] not in ("hidden", "submit", "button", "image", "reset", "password") and (c.get("value") or c["type"] == "select")}
         links = []
         for m in re.finditer(r"<a\b[^>]*href=[\"']([^\"'#]+)[\"'][^>]*>(.*?)</a>", t, re.S | re.I):
             txt = re.sub(r"\s+", " ", _unescape(re.sub(r"<[^>]+>", " ", m.group(2)))).strip()
             if txt and not m.group(1).startswith(("javascript:", "mailto:")):
-                links.append({"texto": txt[:60], "href": _unescape(m.group(1))})
-        return {"status": status, "url": url, "titulo": re.sub(r"\s+", " ", title.group(1)).strip() if title else None,
-                "mensajes": html_messages(t), "tablas": html_tables(t), "campos": campos, "links": links[:25], "texto": visible[:2500]}
-    return {"status": status, "url": url, "texto": t[:3000]}
+                links.append({"text": txt[:60], "href": _unescape(m.group(1))})
+        return {"status": status, "url": url, "title": re.sub(r"\s+", " ", title.group(1)).strip() if title else None,
+                "messages": html_messages(t), "tables": html_tables(t), "fields": fields, "links": links[:25], "text": visible[:2500]}
+    return {"status": status, "url": url, "text": t[:3000]}
+
+
+# ---------------------------------------------------------------- action_id
+# A stable, deterministic id for each mapped action, so the API catalog and the MCP catalog can be built from it.
+# Format: <site>__<verb>_<resource>, snake_case ASCII, at most 64 characters (the MCP tool-name limit).
+#   site     = the site's registrable name without the TLD (bcentral.cl -> bcentral, www.sii.gob.cl -> sii,
+#              intranet.transportes-ejemplo.cl -> transportes_ejemplo); IPs and localhost keep the port (127_0_0_1_8771)
+#   verb     = read | create | update | delete | auth | write  (write: a form seen but never submitted)
+#   resource = path of the step that carries the action's effect (no value segments, no extension, no api/rest/v1)
+#              + what was triggered on that URL, since several actions often share it: the button, or the
+#                __EVENTTARGET / javax.faces.source control (WebForms, JSF), or a dispatch parameter such as ?accion=emitir
+# If it does not fit in 64 characters, the leading path segments are dropped and a 4-hex hash of the full id is
+# appended, so it stays unique and deterministic.
+# It depends only on the requests, never on the action's human name or on Jev, so re-mapping the same site gives
+# the same ids. The words in <resource> come from the site's own URLs and controls (so, in the site's language).
+ID_VERBS = ("read", "create", "update", "delete", "auth", "write")
+ID_EXT = re.compile(r"\.(aspx?|ashx|asmx|axd|php\d?|jspx?|xhtml|jsf|faces|do|action|cgi|pl|cfm|html?)$", re.I)
+ID_SKIP_SEG = re.compile(r"^(api|rest|services?|v\d+(\.\d+)?)$", re.I)
+EVENT_FIELD = re.compile(r"^(__EVENTTARGET|javax\.faces\.source)$")
+DISPATCH_PARAM = re.compile(r"^(action|accion|acao|op|operation|operacion|cmd|command|do|task|mode|modo|event|evento|method|metodo)$", re.I)
+CONTROL_PREFIX = re.compile(r"^(?i:btn|cmd|lnk|link|button|imgbtn|ibtn|bt)(?=[A-Z0-9_])|^(?:btn|lnk)")
+SECOND_LEVEL = {"com", "gob", "gov", "org", "net", "edu", "co", "ac", "mil", "nic"}
+
+
+def _snake(text):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "_", t).strip("_")
+
+
+def site_key(site):
+    host, _, port = (site or "").lower().partition(":")
+    if re.match(r"^[\d.]+$|^localhost$|^\[", host) or "." not in host:
+        return _snake(f"{host}_{port}" if port else host) or "site"
+    labels = host.split(".")
+    if len(labels) >= 3 and len(labels[-1]) == 2 and labels[-2] in SECOND_LEVEL:
+        name = labels[-3]
+    else:
+        name = labels[-2]
+    return _snake(name) or "site"
+
+
+def control_key(name):
+    """ctl00$cph$btnGuardar -> guardar ; frmAgenda:btnReservar -> reservar ; ctl00$cph$lnkAnular -> anular"""
+    base = re.split(r"[$:.]", str(name or ""))[-1]
+    base = re.sub(r"_input$", "", base)
+    stripped = CONTROL_PREFIX.sub("", base)
+    return _snake(stripped if len(stripped) >= 3 else base)
+
+
+def action_id(site, verb, path_template, fields=None, maxlen=64):
+    import hashlib
+    verb = verb if verb in ID_VERBS else "read"
+    segs = [ID_EXT.sub("", s) for s in (path_template or "/").split("/") if s and not s.startswith("{")]
+    path = [t for t in (_snake(s) for s in segs if not ID_SKIP_SEG.match(s)) if t]
+    trigger, dispatch = None, []
+    fields = fields or {}
+    for f in fields.values():
+        if f.get("kind") == "button":
+            trigger = control_key(f.get("field"))
+            break
+    if not trigger:
+        for f in fields.values():
+            if EVENT_FIELD.match(str(f.get("field") or "")) and isinstance(f.get("sample"), str) and f["sample"].strip():
+                trigger = control_key(f["sample"])
+                break
+    for f in fields.values():
+        s = f.get("sample")
+        if DISPATCH_PARAM.match(str(f.get("field") or "")) and f.get("kind") in ("constant", "page_state") \
+                and isinstance(s, str) and re.match(r"^[A-Za-z][\w\-]{1,23}$", s):
+            dispatch.append(_snake(s))
+    extra = [t for t in [trigger] + dispatch if t]
+    head = f"{site_key(site)}__{verb}_"
+    full = head + ("_".join(path + extra) or "root")
+    if len(full) <= maxlen:
+        return full
+    h = hashlib.sha1(full.encode()).hexdigest()[:4]
+    while len(path) > 1 and len(head + "_".join(path + extra + [h])) > maxlen:
+        path = path[1:]
+    aid = head + "_".join(path + extra + [h])
+    if len(aid) > maxlen:
+        aid = aid[:maxlen - 5].rstrip("_") + "_" + h
+    return aid
+
+
+def form_action_id(site, form):
+    """action_id of a write form the explorer saw and did not submit (forms.json record)."""
+    button = next(({"b": {"field": x["name"], "kind": "button"}} for x in form.get("fields") or []
+                   if x.get("name") and x.get("type") in ("submit", "image")), {})
+    return action_id(site, "write", urlsplit(form.get("action") or "/").path, button)
+
+
+def main_step(steps):
+    """The step that carries the action's effect: the last write step, else the last business read, else the last."""
+    for want in (("create", "update", "delete"), ("read",)):
+        for st in reversed(steps):
+            if st.get("verb") in want and st.get("role") not in ("noise", "ui_support", "auth"):
+                return st
+    return steps[-1] if steps else {}

@@ -1,4 +1,4 @@
-// Simula lo que hacen Claude.ai / ChatGPT: descubrimiento, registro dinámico, autorización con PKCE, token y llamada MCP.
+// Mimics what Claude.ai / ChatGPT do: discovery, dynamic registration, PKCE authorization, token and an MCP call.
 import { createHash, randomBytes } from "node:crypto";
 const BASE = process.env.BASE || "http://localhost:8787";
 const j = (r: Response) => r.json();

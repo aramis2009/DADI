@@ -12,7 +12,7 @@ Mapping (mapping.json + network.har)  →  catalog/  →  DADI connector  →  C
 cd connector
 npm install
 npm run demo           # levanta el portal PHP de juguete (demo/demo) y el conector en http://localhost:8787
-npm test -- '[["buscar_cliente",{"q":"acme"}],["crear_pedido",{"cliente_id":"1","producto":"Tornillos","cantidad":"5"}]]'
+npm test -- '[["form_buscar_get_buscar",{"q":"acme"}],["crear_pedido",{"cliente_id":"1","producto":"Tornillos","cantidad":"5"}]]'
 npm run test:oauth     # simula el flujo OAuth que hacen Claude.ai y ChatGPT
 ```
 
@@ -24,10 +24,10 @@ Abre http://localhost:8787 para la página del token.
 
 ```bash
 npm run demo:cmf     # conector solo con CMF en http://localhost:8787
-npm run test:cmf -- '[["buscar_entidad",{"mercado":"V","entidad":"RVEMI","Estado":"VI","filtro":"falabella"}],["ver_mayores_accionistas",{"rut":"90749000","tipoentidad":"RVEMI","mercado":"V"}]]'
+npm run test:cmf -- '[["buscar_entidad",{"mercado":"V","entidad":"RVEMI","Estado":"VI","filter":"falabella"}],["ver_mayores_accionistas",{"rut":"90749000","tipoentidad":"RVEMI","mercado":"V"}]]'
 ```
 
-El mapping puede anotar cada acción con `tool` (nombre), `descripcion`, `parametros` (descripción, requerido, ejemplo) y `filtro` (agrega un parámetro que deja solo las filas de tablas o CSV que contienen ese texto).
+El mapping puede anotar cada acción con `tool` (nombre), `descripcion`, `parametros` (descripción, requerido, ejemplo) y `filtro` (también en inglés: `description`, `params`, `filter`; agrega el parámetro `filter`, que deja solo las filas de tablas o CSV que contienen ese texto).
 
 ## Cómo se conecta cada cliente
 
@@ -42,13 +42,13 @@ Claude.ai y ChatGPT no dejan poner un header fijo en sus conectores, por eso el 
 
 ## Qué hace con el mapping (sin nada específico del sitio)
 
-- **Acciones** (`acciones` del mapping): una tool por acción. Sus parámetros salen de los pasos HTTP: ids en la ruta, query params y campos del body. Los campos opacos (token, csrf, ViewState) y los que el mapping marca en `depends_on` no se le piden al agente: se resuelven solos con lo que devolvieron las respuestas anteriores (inputs ocultos, links, JSON, cookies).
-- **Formularios de escritura** (`formularios_sin_ejecutar`, que el explorador vio pero no envió): una tool por formulario. Al ejecutarla abre la página del formulario, toma sus campos ocultos y lo envía con lo que pasó el agente.
+- **Acciones** (`actions` del mapping; también lee el formato viejo `acciones`/`pasos`): cada acción trae su `action_id` estable, que va en la descripción de la tool. Una tool por acción. Sus parámetros salen de los pasos HTTP: ids en la ruta, query params y campos del body. Los campos opacos (token, csrf, ViewState) y los que el mapping marca en `depends_on` no se le piden al agente: se resuelven solos con lo que devolvieron las respuestas anteriores (inputs ocultos, links, JSON, cookies).
+- **Formularios de escritura** (`unexecuted_forms`, antes `formularios_sin_ejecutar`, que el explorador vio pero no envió): una tool por formulario. Al ejecutarla abre la página del formulario, toma sus campos ocultos y lo envía con lo que pasó el agente.
 - **Login**: si el mapping tiene un paso `auth`, el conector inicia sesión solo con las credenciales del usuario para ese sitio, guardadas cifradas (AES-256-GCM). Si la sesión se cae, vuelve a entrar y reintenta.
 - **Login manual** (opcional, por sitio): si el mapping trae `login_manual`, la primera acción abre una ventana visible del navegador en la página de login y espera. La persona inicia sesión y resuelve el captcha; el conector no rellena ni hace clic. Cuando detecta el fin del login (`exito`: URL, selector o request 2xx) guarda cookies y headers de autenticación cifrados por usuario y sitio, y las tools siguientes los usan sin navegador. Si la sesión vence intenta la renovación del propio sitio (`renovar`) y, si no alcanza, vuelve a abrir el login y retoma la acción. Las rutas en `rutas_con_captcha` (captcha nuevo en cada consulta) no se llaman. Necesita `DADI_CHROME_PATH` y una pantalla en la máquina del conector, así que sirve corriendo el conector en local, no en un servidor sin pantalla. Ejemplo: `catalog/conservador/mapping.json`; prueba: `npm run test:manual`.
 - **Respuesta**: JSON tal cual; HTML resumido a título, tablas, texto visible, links y formularios, para que el agente lo entienda.
 - **Anotaciones MCP**: `readOnlyHint` en lecturas y `destructiveHint` en updates/deletes, para que Claude y ChatGPT pidan confirmación antes de escribir.
-- `dadi_catalogo`: lista portales, acciones, % de uso y si faltan credenciales.
+- `dadi_catalog`: lista portales, acciones, % de uso y si faltan credenciales.
 
 ## Seguridad
 
@@ -58,7 +58,7 @@ Claude.ai y ChatGPT no dejan poner un header fijo en sus conectores, por eso el 
 
 ## API de la página
 
-- `POST /api/token {email}` → `{token, mcp_url, mcp_url_con_token}`
+- `POST /api/token {email}` → `{token, mcp_url, mcp_url_with_token}`
 - `POST /api/credentials {site, user, pass}` con `Authorization: Bearer dadi_...` → guarda las credenciales del portal (cifradas)
 - `GET /api/info` → URL del conector y lista de tools
 - `GET /api/me`, `GET /health`

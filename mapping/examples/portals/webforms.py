@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Portal legacy vivo estilo ASP.NET WebForms (SGT, guías de despacho), para probar el mapping y dadi-run.
+"""Live legacy portal in the ASP.NET WebForms style (SGT, dispatch guides), to test the mapping and dadi-run.
 
-Lo difícil de verdad, como en un IIS real:
-- Todo POST va a la misma .aspx; lo que cambia es el botón o __EVENTTARGET.
-- __VIEWSTATE firmado (MAC) y ligado a la página: si se manda uno viejo, de otra página o inventado -> 500
+What is really hard, as on a real IIS:
+- Every POST goes to the same .aspx; what changes is the button or __EVENTTARGET.
+- __VIEWSTATE is signed (MAC) and bound to the page: an old one, one from another page or a made-up one -> 500
   "Validation of viewstate MAC failed".
-- __EVENTVALIDATION: solo acepta los valores de combos y los botones que la página renderizó. La comuna
-  tiene que venir del postback de región; el botón de confirmar anulación solo existe después de abrir el panel.
-- Sesión con ASP.NET_SessionId + .ASPXAUTH, servicio .asmx JSON, handler .ashx con PDF, export CSV,
-  polling de notificaciones y Google Analytics (ruido).
+- __EVENTVALIDATION: only accepts the dropdown values and buttons the page rendered. The comuna has to come
+  from the region postback; the confirm-void button only exists after the panel was opened.
+- Session with ASP.NET_SessionId + .ASPXAUTH, a JSON .asmx service, an .ashx handler returning a PDF, CSV export,
+  notification polling and Google Analytics (noise).
+The UI is in Spanish, like a real Chilean portal.
 
-python3 webforms.py [puerto]   ->  http://127.0.0.1:8771/SGT/Login.aspx   (usuario operador / clave sgt2026)
+python3 webforms.py [port]   ->  http://127.0.0.1:8771/SGT/Login.aspx   (user operador / password sgt2026)
 """
 import base64, hashlib, hmac, html, json, secrets, sys, threading, time, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,21 +20,21 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8771
 KEY = secrets.token_bytes(32)
 USERS = {"operador": "sgt2026"}
-AUTH = {}      # .ASPXAUTH -> usuario
+AUTH = {}      # .ASPXAUTH -> user
 LOCK = threading.Lock()
-CLIENTES = {"76.111.222-3": ("ACME LTDA", "Ferretería"), "77.333.444-5": ("FERRETERIA SUR SPA", "Retail"),
+CUSTOMERS = {"76.111.222-3": ("ACME LTDA", "Ferretería"), "77.333.444-5": ("FERRETERIA SUR SPA", "Retail"),
             "78.555.666-7": ("AGRICOLA NORTE LTDA", "Agrícola"), "96.789.012-4": ("DISTRIBUIDORA ANDES S.A.", "Distribución")}
-REGIONES = {"": ("-- Seleccione --", []), "05": ("Valparaíso", ["Valparaíso", "Viña del Mar", "Quilpué"]),
+REGIONS = {"": ("-- Seleccione --", []), "05": ("Valparaíso", ["Valparaíso", "Viña del Mar", "Quilpué"]),
             "08": ("Biobío", ["Concepción", "Talcahuano", "Los Ángeles"]),
             "13": ("Metropolitana", ["Santiago", "Providencia", "Maipú", "Puente Alto"])}
-ESTADOS = ["Emitida", "En tránsito", "Entregada"]
-GUIAS = {}
+STATUSES = ["Emitida", "En tránsito", "Entregada"]
+GUIDES = {}
 for i, (rut, reg, com, est) in enumerate([("76.111.222-3", "13", "Maipú", "Emitida"), ("77.333.444-5", "05", "Quilpué", "En tránsito"),
                                           ("78.555.666-7", "08", "Talcahuano", "Entregada")]):
     f = 10450 + i
-    GUIAS[f] = {"folio": f, "rut": rut, "cliente": CLIENTES[rut][0], "region": reg, "comuna": com, "bultos": 3 + i,
-                "peso": 120.5 + 10 * i, "descripcion": "Materiales de construcción", "estado": est, "motivo": "", "fecha": "2026-12-05"}
-P = "ctl00$cph$"   # prefijo de nombres de controles (naming container)
+    GUIDES[f] = {"folio": f, "rut": rut, "customer": CUSTOMERS[rut][0], "region": reg, "comuna": com, "packages": 3 + i,
+                "weight": 120.5 + 10 * i, "description": "Materiales de construcción", "status": est, "reason": "", "date": "2026-12-05"}
+P = "ctl00$cph$"   # control name prefix (naming container)
 
 
 def sign(obj):
@@ -171,18 +172,18 @@ class H(BaseHTTPRequestHandler):
             AUTH.pop(self.cookie(".ASPXAUTH") or "", None)
             return self.redirect("/SGT/Login.aspx", [("Set-Cookie", ".ASPXAUTH=; expires=Thu, 01-Jan-1970 00:00:00 GMT; path=/")])
         if p == "/SGT/Inicio.aspx":
-            return self.send(200, layout("Inicio", "Inicio", "./Inicio.aspx", {}, {}, f"<p>Bienvenido(a). Guías emitidas: {len(GUIAS)}</p>", user))
+            return self.send(200, layout("Inicio", "Inicio", "./Inicio.aspx", {}, {}, f"<p>Bienvenido(a). Guías emitidas: {len(GUIDES)}</p>", user))
         if p == "/SGT/Guias/BuscarGuias.aspx":
-            return self.page_buscar(user, {})
+            return self.page_search(user, {})
         if p == "/SGT/Guias/NuevaGuia.aspx":
-            return self.page_nueva(user, {"region": ""}, {})
+            return self.page_new(user, {"region": ""}, {})
         if p == "/SGT/Guias/DetalleGuia.aspx":
-            return self.page_detalle(user, int(q.get("folio", "0") or 0), {"panel": 0}, q.get("msg", ""))
+            return self.page_detail(user, int(q.get("folio", "0") or 0), {"panel": 0}, q.get("msg", ""))
         if p == "/SGT/Reportes/GuiaPDF.ashx":
-            g = GUIAS.get(int(q.get("folio", "0") or 0))
+            g = GUIDES.get(int(q.get("folio", "0") or 0))
             if not g:
                 return self.send(404, "Guía no existe", "text/plain")
-            pdf = (f"%PDF-1.4\n% Guia de despacho {g['folio']}\n1 0 obj<<>>endobj\n% {g['cliente']} {g['comuna']} {g['estado']}\n%%EOF").encode()
+            pdf = (f"%PDF-1.4\n% Guia de despacho {g['folio']}\n1 0 obj<<>>endobj\n% {g['customer']} {g['comuna']} {g['status']}\n%%EOF").encode()
             return self.send(200, pdf, "application/pdf", [("Content-Disposition", f"attachment; filename=Guia_{g['folio']}.pdf")])
         return self.send(404, "<h1>404 - No se encuentra el archivo o directorio.</h1>")
 
@@ -198,7 +199,7 @@ class H(BaseHTTPRequestHandler):
                 rut = json.loads(raw or "{}").get("rut", "")
             except Exception:
                 return self.send(500, json.dumps({"Message": "Invalid JSON primitive."}), "application/json; charset=utf-8")
-            c = CLIENTES.get(rut.strip())
+            c = CUSTOMERS.get(rut.strip())
             d = {"__type": "SGT.Cliente", "Rut": rut, "Nombre": c[0], "Giro": c[1]} if c else None
             return self.send(200, json.dumps({"d": d}), "application/json; charset=utf-8")
         f = {k: v[0] for k, v in parse_qs(raw, keep_blank_values=True).items()}
@@ -238,13 +239,13 @@ class H(BaseHTTPRequestHandler):
             return self.redirect("/SGT/Login.aspx?ReturnUrl=" + u.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if page == "BuscarGuias":
-            return self.post_buscar(user, f, clicked)
+            return self.post_search(user, f, clicked)
         if page == "NuevaGuia":
-            return self.post_nueva(user, f, st, target, clicked)
+            return self.post_new(user, f, st, target, clicked)
         if page == "DetalleGuia":
-            return self.post_detalle(user, f, st, target, clicked, int(q.get("folio", "0") or 0))
+            return self.post_detail(user, f, st, target, clicked, int(q.get("folio", "0") or 0))
 
-    # ------------------------------------------------------------------ páginas
+    # ------------------------------------------------------------------ pages
     def page_login(self, msg=""):
         body = f"""<table class="login"><tr><td>Usuario:</td><td>{text('txtUsuario')}</td></tr>
 <tr><td>Contraseña:</td><td><input name="{P}txtClave" type="password" id="ctl00_cph_txtClave" /></td></tr>
@@ -259,45 +260,45 @@ class H(BaseHTTPRequestHandler):
         AUTH[tok] = u
         self.redirect("/SGT/Inicio.aspx", [("Set-Cookie", f".ASPXAUTH={tok}; path=/; HttpOnly")])
 
-    def tabla_guias(self, guias):
-        rows = "".join(f'<tr><td><a href="DetalleGuia.aspx?folio={g["folio"]}">{g["folio"]}</a></td><td>{e(g["fecha"])}</td><td>{e(g["cliente"])}</td>'
-                       f'<td>{e(g["rut"])}</td><td>{e(g["comuna"])}</td><td>{g["bultos"]}</td><td>{e(g["estado"])}</td></tr>' for g in guias)
+    def guides_table(self, guides):
+        rows = "".join(f'<tr><td><a href="DetalleGuia.aspx?folio={g["folio"]}">{g["folio"]}</a></td><td>{e(g["date"])}</td><td>{e(g["customer"])}</td>'
+                       f'<td>{e(g["rut"])}</td><td>{e(g["comuna"])}</td><td>{g["packages"]}</td><td>{e(g["status"])}</td></tr>' for g in guides)
         return ('<table id="ctl00_cph_gvGuias" class="grilla" cellspacing="0" border="1"><tr><th>Folio</th><th>Fecha</th><th>Cliente</th>'
-                f'<th>RUT</th><th>Comuna</th><th>Bultos</th><th>Estado</th></tr>{rows}</table>' if guias else
+                f'<th>RUT</th><th>Comuna</th><th>Bultos</th><th>Estado</th></tr>{rows}</table>' if guides else
                 '<span id="ctl00_cph_lblSinResultados" class="mensaje">No se encontraron guías.</span>')
 
-    def page_buscar(self, user, f, resultados=None, msg=""):
-        est = [("", "Todos")] + [(x, x) for x in ESTADOS + ["Anulada"]]
+    def page_search(self, user, f, results=None, msg=""):
+        est = [("", "Todos")] + [(x, x) for x in STATUSES + ["Anulada"]]
         body = f"""<h2>Búsqueda de guías de despacho</h2><table>
 <tr><td>Folio:</td><td>{text('txtFolio', f.get(P + 'txtFolio', ''))}</td>
 <td>RUT cliente:</td><td>{text('txtRutCliente', f.get(P + 'txtRutCliente', ''))}</td>
 <td>Estado:</td><td>{select('ddlEstado', est, f.get(P + 'ddlEstado', ''))}</td></tr></table>
 {button('btnBuscar', 'Buscar')} {button('btnExportar', 'Exportar a Excel')}
-<div id="resultados">{self.tabla_guias(resultados if resultados is not None else sorted(GUIAS.values(), key=lambda g: -g["folio"])[:10])}</div>"""
+<div id="results">{self.guides_table(results if results is not None else sorted(GUIDES.values(), key=lambda g: -g["folio"])[:10])}</div>"""
         allowed = {"__buttons": [P + "btnBuscar", P + "btnExportar"], P + "ddlEstado": [v for v, _ in est]}
         self.send(200, layout("Buscar guías", "BuscarGuias", "./BuscarGuias.aspx", {}, allowed, body, user, msg))
 
-    def filtrar(self, f):
+    def filter_guides(self, f):
         folio, rut, est = f.get(P + "txtFolio", "").strip(), f.get(P + "txtRutCliente", "").strip(), f.get(P + "ddlEstado", "")
-        return [g for g in sorted(GUIAS.values(), key=lambda g: -g["folio"])
-                if (not folio or str(g["folio"]) == folio) and (not rut or g["rut"] == rut) and (not est or g["estado"] == est)]
+        return [g for g in sorted(GUIDES.values(), key=lambda g: -g["folio"])
+                if (not folio or str(g["folio"]) == folio) and (not rut or g["rut"] == rut) and (not est or g["status"] == est)]
 
-    def post_buscar(self, user, f, clicked):
-        res = self.filtrar(f)
+    def post_search(self, user, f, clicked):
+        res = self.filter_guides(f)
         if P + "btnExportar" in clicked:
             csv = "Folio;Fecha;Cliente;RUT;Comuna;Bultos;Peso;Estado\r\n" + "".join(
-                f'{g["folio"]};{g["fecha"]};{g["cliente"]};{g["rut"]};{g["comuna"]};{g["bultos"]};{g["peso"]};{g["estado"]}\r\n' for g in res)
+                f'{g["folio"]};{g["date"]};{g["customer"]};{g["rut"]};{g["comuna"]};{g["packages"]};{g["weight"]};{g["status"]}\r\n' for g in res)
             return self.send(200, ("﻿" + csv).encode("utf-8"), "application/vnd.ms-excel",
                              [("Content-Disposition", "attachment; filename=Guias.xls")])
-        return self.page_buscar(user, f, res)
+        return self.page_search(user, f, res)
 
-    def page_nueva(self, user, st, f, msg=""):
+    def page_new(self, user, st, f, msg=""):
         reg = st.get("region", "")
-        comunas = REGIONES.get(reg, ("", []))[1]
+        comunas = REGIONS.get(reg, ("", []))[1]
         body = f"""<h2>Nueva guía de despacho</h2><table>
 <tr><td>RUT cliente:</td><td>{text('txtRutCliente', f.get(P + 'txtRutCliente', ''), 'onblur="buscarCliente(this.value)" ')}
-<span id="ctl00_cph_lblCliente">{e(st.get('cliente', ''))}</span></td></tr>
-<tr><td>Región destino:</td><td>{select('ddlRegion', [(k, v[0]) for k, v in REGIONES.items()], reg, autopostback=True)}</td></tr>
+<span id="ctl00_cph_lblCliente">{e(st.get('customer', ''))}</span></td></tr>
+<tr><td>Región destino:</td><td>{select('ddlRegion', [(k, v[0]) for k, v in REGIONS.items()], reg, autopostback=True)}</td></tr>
 <tr><td>Comuna destino:</td><td>{select('ddlComuna', [('', '-- Seleccione --')] + [(c, c) for c in comunas], f.get(P + 'ddlComuna', ''))}</td></tr>
 <tr><td>Bultos:</td><td>{text('txtBultos', f.get(P + 'txtBultos', ''))}</td></tr>
 <tr><td>Peso (kg):</td><td>{text('txtPeso', f.get(P + 'txtPeso', ''))}</td></tr>
@@ -306,78 +307,78 @@ class H(BaseHTTPRequestHandler):
 <script>function buscarCliente(rut){{ if(!rut) return; fetch('/SGT/Servicios/Clientes.asmx/BuscarPorRut', {{method:'POST',
  headers:{{'Content-Type':'application/json; charset=utf-8'}}, body: JSON.stringify({{rut: rut}})}}).then(r=>r.json()).then(j=>{{
  document.getElementById('ctl00_cph_lblCliente').textContent = j.d ? j.d.Nombre : 'Cliente no encontrado'; }}); }}</script>"""
-        allowed = {"__buttons": [P + "btnGuardar"], "__targets": [P + "ddlRegion"], P + "ddlRegion": list(REGIONES),
+        allowed = {"__buttons": [P + "btnGuardar"], "__targets": [P + "ddlRegion"], P + "ddlRegion": list(REGIONS),
                    P + "ddlComuna": [""] + comunas}
-        self.send(200, layout("Nueva guía", "NuevaGuia", "./NuevaGuia.aspx", {"region": reg, "cliente": st.get("cliente", "")},
+        self.send(200, layout("Nueva guía", "NuevaGuia", "./NuevaGuia.aspx", {"region": reg, "customer": st.get("customer", "")},
                               allowed, body, user, msg))
 
-    def post_nueva(self, user, f, st, target, clicked):
-        if target == P + "ddlRegion":   # postback del combo: solo re-renderiza comunas
-            return self.page_nueva(user, {"region": f.get(P + "ddlRegion", ""), "cliente": st.get("cliente", "")}, f)
+    def post_new(self, user, f, st, target, clicked):
+        if target == P + "ddlRegion":   # dropdown postback: only re-renders the comunas
+            return self.page_new(user, {"region": f.get(P + "ddlRegion", ""), "customer": st.get("customer", "")}, f)
         if P + "btnGuardar" in clicked:
             rut = f.get(P + "txtRutCliente", "").strip()
             reg, com = f.get(P + "ddlRegion", ""), f.get(P + "ddlComuna", "")
             errs = []
-            if rut not in CLIENTES:
+            if rut not in CUSTOMERS:
                 errs.append("El RUT no corresponde a un cliente vigente.")
-            if reg != st.get("region") or com not in REGIONES.get(reg, ("", []))[1]:
+            if reg != st.get("region") or com not in REGIONS.get(reg, ("", []))[1]:
                 errs.append("Seleccione región y comuna de destino.")
             try:
-                bultos, peso = int(f.get(P + "txtBultos", "")), float(f.get(P + "txtPeso", "").replace(",", "."))
+                packages, weight = int(f.get(P + "txtBultos", "")), float(f.get(P + "txtPeso", "").replace(",", "."))
             except ValueError:
                 errs.append("Bultos y peso deben ser numéricos.")
             if errs:
-                return self.page_nueva(user, st, f, " ".join(errs))
+                return self.page_new(user, st, f, " ".join(errs))
             with LOCK:
-                folio = max(GUIAS) + 1
-                GUIAS[folio] = {"folio": folio, "rut": rut, "cliente": CLIENTES[rut][0], "region": reg, "comuna": com, "bultos": bultos,
-                                "peso": peso, "descripcion": f.get(P + "txtDescripcion", ""), "estado": "Emitida", "motivo": "",
-                                "fecha": time.strftime("%Y-%m-%d")}
+                folio = max(GUIDES) + 1
+                GUIDES[folio] = {"folio": folio, "rut": rut, "customer": CUSTOMERS[rut][0], "region": reg, "comuna": com, "packages": packages,
+                                "weight": weight, "description": f.get(P + "txtDescripcion", ""), "status": "Emitida", "reason": "",
+                                "date": time.strftime("%Y-%m-%d")}
             return self.redirect(f"/SGT/Guias/DetalleGuia.aspx?folio={folio}&msg=creada")
-        return self.page_nueva(user, st, f)
+        return self.page_new(user, st, f)
 
-    def page_detalle(self, user, folio, st, msg=""):
-        g = GUIAS.get(folio)
+    def page_detail(self, user, folio, st, msg=""):
+        g = GUIDES.get(folio)
         if not g:
             return self.send(200, layout("Detalle", "DetalleGuia", f"./DetalleGuia.aspx?folio={folio}", {}, {},
                                          '<span id="ctl00_cph_lblMensaje" class="error">La guía no existe.</span>', user))
         msg = {"creada": f"Guía N° {folio} creada correctamente."}.get(msg, msg)
-        panel = st.get("panel") and g["estado"] != "Anulada"
-        anul = (f"""<div id="ctl00_cph_pnlAnular" class="modal"><p>Anular guía N° {folio}</p><table><tr><td>Motivo de anulación:</td>
+        panel = st.get("panel") and g["status"] != "Anulada"
+        void_panel = (f"""<div id="ctl00_cph_pnlAnular" class="modal"><p>Anular guía N° {folio}</p><table><tr><td>Motivo de anulación:</td>
 <td>{text('txtMotivo')}</td></tr></table>{button('btnConfirmarAnulacion', 'Confirmar anulación')}</div>""" if panel else "")
-        acciones = "" if g["estado"] == "Anulada" else f"""<table><tr><td>Nuevo estado:</td><td>{select('ddlNuevoEstado', [(x, x) for x in ESTADOS], g['estado'])}</td>
+        actions = "" if g["status"] == "Anulada" else f"""<table><tr><td>Nuevo estado:</td><td>{select('ddlNuevoEstado', [(x, x) for x in STATUSES], g['status'])}</td>
 <td>{button('btnCambiarEstado', 'Cambiar estado')}</td></tr></table>
 <a id="ctl00_cph_lnkAnular" href="javascript:__doPostBack('{P}lnkAnular','')">Anular guía</a> |
-<a id="ctl00_cph_lnkImprimir" href="/SGT/Reportes/GuiaPDF.ashx?folio={folio}" target="_blank">Imprimir guía</a>{anul}"""
+<a id="ctl00_cph_lnkImprimir" href="/SGT/Reportes/GuiaPDF.ashx?folio={folio}" target="_blank">Imprimir guía</a>{void_panel}"""
         body = f"""<h2>Guía de despacho N° {folio}</h2><table id="ctl00_cph_dvGuia" class="detalle" border="1">
-<tr><th>Campo</th><th>Valor</th></tr><tr><td>Folio</td><td>{folio}</td></tr><tr><td>Fecha</td><td>{e(g['fecha'])}</td></tr>
-<tr><td>Cliente</td><td>{e(g['cliente'])}</td></tr><tr><td>RUT</td><td>{e(g['rut'])}</td></tr>
-<tr><td>Destino</td><td>{e(g['comuna'])}, {e(REGIONES[g['region']][0])}</td></tr><tr><td>Bultos</td><td>{g['bultos']}</td></tr>
-<tr><td>Peso</td><td>{g['peso']}</td></tr><tr><td>Descripción</td><td>{e(g['descripcion'])}</td></tr>
-<tr><td>Estado</td><td>{e(g['estado'])}</td></tr><tr><td>Motivo anulación</td><td>{e(g['motivo'])}</td></tr></table>{acciones}"""
-        allowed = {} if g["estado"] == "Anulada" else {"__buttons": [P + "btnCambiarEstado"] + ([P + "btnConfirmarAnulacion"] if panel else []),
-                                                         "__targets": [P + "lnkAnular"], P + "ddlNuevoEstado": ESTADOS}
+<tr><th>Campo</th><th>Valor</th></tr><tr><td>Folio</td><td>{folio}</td></tr><tr><td>Fecha</td><td>{e(g['date'])}</td></tr>
+<tr><td>Cliente</td><td>{e(g['customer'])}</td></tr><tr><td>RUT</td><td>{e(g['rut'])}</td></tr>
+<tr><td>Destino</td><td>{e(g['comuna'])}, {e(REGIONS[g['region']][0])}</td></tr><tr><td>Bultos</td><td>{g['packages']}</td></tr>
+<tr><td>Peso</td><td>{g['weight']}</td></tr><tr><td>Descripción</td><td>{e(g['description'])}</td></tr>
+<tr><td>Estado</td><td>{e(g['status'])}</td></tr><tr><td>Motivo anulación</td><td>{e(g['reason'])}</td></tr></table>{actions}"""
+        allowed = {} if g["status"] == "Anulada" else {"__buttons": [P + "btnCambiarEstado"] + ([P + "btnConfirmarAnulacion"] if panel else []),
+                                                         "__targets": [P + "lnkAnular"], P + "ddlNuevoEstado": STATUSES}
         self.send(200, layout(f"Guía {folio}", "DetalleGuia", f"./DetalleGuia.aspx?folio={folio}", {"panel": 1 if panel else 0, "folio": folio},
                               allowed, body, user, msg))
 
-    def post_detalle(self, user, f, st, target, clicked, folio):
-        g = GUIAS.get(folio)
+    def post_detail(self, user, f, st, target, clicked, folio):
+        g = GUIDES.get(folio)
         if not g or st.get("folio") != folio:
             return self.error500("Validation of viewstate MAC failed.")
         if target == P + "lnkAnular":
-            return self.page_detalle(user, folio, {"panel": 1})
+            return self.page_detail(user, folio, {"panel": 1})
         if P + "btnConfirmarAnulacion" in clicked:
-            motivo = f.get(P + "txtMotivo", "").strip()
-            if not motivo:
-                return self.page_detalle(user, folio, {"panel": 1}, "Debe indicar el motivo de anulación.")
-            g["estado"], g["motivo"] = "Anulada", motivo
-            return self.page_detalle(user, folio, {"panel": 0}, f"Guía N° {folio} anulada.")
+            reason = f.get(P + "txtMotivo", "").strip()
+            if not reason:
+                return self.page_detail(user, folio, {"panel": 1}, "Debe indicar el motivo de anulación.")
+            g["status"], g["reason"] = "Anulada", reason
+            return self.page_detail(user, folio, {"panel": 0}, f"Guía N° {folio} anulada.")
         if P + "btnCambiarEstado" in clicked:
-            g["estado"] = f.get(P + "ddlNuevoEstado", g["estado"])
-            return self.page_detalle(user, folio, {"panel": 0}, f"Estado actualizado a {g['estado']}.")
-        return self.page_detalle(user, folio, {"panel": 0})
+            g["status"] = f.get(P + "ddlNuevoEstado", g["status"])
+            return self.page_detail(user, folio, {"panel": 0}, f"Estado actualizado a {g['status']}.")
+        return self.page_detail(user, folio, {"panel": 0})
 
 
 if __name__ == "__main__":
-    print(f"SGT (WebForms) en http://127.0.0.1:{PORT}/SGT/Login.aspx  usuario operador / clave sgt2026", flush=True)
+    print(f"SGT (WebForms) at http://127.0.0.1:{PORT}/SGT/Login.aspx  user operador / password sgt2026", flush=True)
     ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

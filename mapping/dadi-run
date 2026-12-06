@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# dadi-run: runner de las operaciones mapeadas por DADI (ver dadi_run.py). Para Harness: ponlo en el PATH,
+# dadi-run: runner for the operations DADI mapped (see dadi_run.py). For Harness, put it on the PATH:
 #   ln -s "$PWD/dadi-run" /usr/local/bin/dadi-run
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))

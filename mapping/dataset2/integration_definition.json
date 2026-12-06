@@ -2,13 +2,13 @@
   "version": 2,
   "id": "sistemas-centromedico-ejemplo-cl",
   "revision": "2026-12-06",
-  "name": "sistemas.centromedico-ejemplo.cl (legacy, mapeado por DADI)",
+  "name": "sistemas.centromedico-ejemplo.cl (legacy, mapped by DADI)",
   "category": "Legacy",
   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><title>Legacy</title><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 9h10M7 13h6\"/></svg>",
   "source": {
     "docsUrl": "https://sistemas.centromedico-ejemplo.cl",
     "sourceUrl": "https://sistemas.centromedico-ejemplo.cl",
-    "version": "Mapeado por DADI desde network requests, 2026-12-06, decidido por baseline"
+    "version": "Mapped by DADI from network requests, 2026-12-06, decided by baseline"
   },
   "origins": [
     "https://sistemas.centromedico-ejemplo.cl"
@@ -23,66 +23,66 @@
     "credentialEnv": "DADI_SISTEMAS_SECRET"
   },
   "setup": {
-    "label": "Usuario y clave de sistemas.centromedico-ejemplo.cl (formato usuario:clave)",
+    "label": "User and password for sistemas.centromedico-ejemplo.cl (format user:password)",
     "guideUrl": "https://sistemas.centromedico-ejemplo.cl",
     "permissions": [
-      "write: exportar_agenda_del_dia",
-      "write: buscar_paciente",
-      "write: ver_ficha_de_paciente",
-      "read: read_previsional_api_v1_beneficiarios_id",
-      "write: ver_reservas_de_paciente",
-      "write: emitir_boleta",
-      "read: imprimir_boleta",
-      "write: registrar_paciente_nuevo"
+      "read: centromedico_ejemplo__read_agenda_menu",
+      "read: centromedico_ejemplo__read_agenda_pacientes_buscar",
+      "write: centromedico_ejemplo__create_agenda_pacientes_buscar_buscar",
+      "read: centromedico_ejemplo__read_agenda_pacientes_ficha",
+      "write: centromedico_ejemplo__create_agenda_pacientes_ficha_pollavisos",
+      "read: centromedico_ejemplo__read_previsional_beneficiarios",
+      "read: centromedico_ejemplo__read_agenda_agenda_reservar",
+      "write: centromedico_ejemplo__create_agenda_agenda_reservar_pollavisos",
+      "read: centromedico_ejemplo__read_agenda_agenda_reservas",
+      "write: centromedico_ejemplo__create_agenda_agenda_reservas_pollavisos",
+      "read: centromedico_ejemplo__read_caja_boleta",
+      "write: centromedico_ejemplo__create_caja_boleta_guardar",
+      "read: centromedico_ejemplo__read_caja_imprimir",
+      "read: centromedico_ejemplo__read_agenda_pacientes_nuevo",
+      "write: centromedico_ejemplo__create_agenda_pacientes_nuevo_pollavisos",
+      "read: centromedico_ejemplo__read_agenda_reportes_agenda_dia"
     ]
   },
   "probe": {
-    "operation": "imprimir_boleta",
+    "operation": "centromedico_ejemplo__read_agenda_pacientes_buscar",
     "input": {},
-    "cost": "Gratis: inicia sesión en el portal y hace una consulta de solo lectura"
+    "cost": "Free: logs in to the portal and runs one read-only query"
   },
   "capabilities": [
-    "boleta.read",
-    "boleta.write",
-    "dia.write",
-    "nuevo.write",
-    "paciente.write",
+    "agenda_agenda_reservar_xhtml.read",
+    "agenda_agenda_reservar_xhtml.write",
+    "agenda_agenda_reservas_xhtml.read",
+    "agenda_agenda_reservas_xhtml.write",
+    "agenda_pacientes_buscar_xhtml.read",
+    "agenda_pacientes_buscar_xhtml.write",
+    "agenda_pacientes_ficha_xhtml.read",
+    "agenda_pacientes_ficha_xhtml.write",
+    "agenda_pacientes_nuevo_xhtml.read",
+    "agenda_pacientes_nuevo_xhtml.write",
+    "agenda_rest_menu.read",
+    "agenda_rest_reportes_agenda_dia.read",
+    "caja_boleta_php.read",
+    "caja_boleta_php.write",
+    "caja_imprimir_php.read",
     "previsional_api_v1_beneficiarios_id.read"
   ],
   "operations": {
-    "exportar_agenda_del_dia": {
+    "centromedico_ejemplo__read_agenda_menu": {
       "args": [
         "run",
         "--site",
         "sistemas-centromedico-ejemplo-cl",
         "--op",
-        "exportar_agenda_del_dia"
+        "centromedico_ejemplo__read_agenda_menu"
       ],
       "stdin": "json",
-      "effect": "write",
-      "capability": "dia.write",
+      "effect": "read",
+      "capability": "agenda_rest_menu.read",
       "inputSchema": {
         "type": "object",
         "properties": {
-          "j_username": {
-            "type": "string"
-          },
-          "j_password": {
-            "type": "string"
-          },
           "perfil": {
-            "type": "string"
-          },
-          "selEspecialidad": {
-            "type": "string"
-          },
-          "fecha": {
-            "type": "string"
-          },
-          "sucursal": {
-            "type": "string"
-          },
-          "formato": {
             "type": "string"
           }
         },
@@ -94,25 +94,54 @@
         "additionalProperties": true
       }
     },
-    "buscar_paciente": {
+    "centromedico_ejemplo__read_agenda_pacientes_buscar": {
       "args": [
         "run",
         "--site",
         "sistemas-centromedico-ejemplo-cl",
         "--op",
-        "buscar_paciente"
+        "centromedico_ejemplo__read_agenda_pacientes_buscar"
+      ],
+      "stdin": "json",
+      "effect": "read",
+      "capability": "agenda_pacientes_buscar_xhtml.read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": true
+      }
+    },
+    "centromedico_ejemplo__create_agenda_pacientes_buscar_buscar": {
+      "args": [
+        "run",
+        "--site",
+        "sistemas-centromedico-ejemplo-cl",
+        "--op",
+        "centromedico_ejemplo__create_agenda_pacientes_buscar_buscar"
       ],
       "stdin": "json",
       "effect": "write",
-      "capability": "paciente.write",
+      "capability": "agenda_pacientes_buscar_xhtml.write",
       "inputSchema": {
         "type": "object",
         "properties": {
+          "buscar_paciente": {
+            "type": "string"
+          },
           "txtRut_query": {
             "type": "string"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": [
+          "buscar_paciente",
+          "txtRut_query"
+        ]
       },
       "outputSchema": {
         "type": "object",
@@ -120,21 +149,69 @@
         "additionalProperties": true
       }
     },
-    "ver_ficha_de_paciente": {
+    "centromedico_ejemplo__read_agenda_pacientes_ficha": {
       "args": [
         "run",
         "--site",
         "sistemas-centromedico-ejemplo-cl",
         "--op",
-        "ver_ficha_de_paciente"
+        "centromedico_ejemplo__read_agenda_pacientes_ficha"
+      ],
+      "stdin": "json",
+      "effect": "read",
+      "capability": "agenda_pacientes_ficha_xhtml.read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "idPaciente": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "idPaciente"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": true
+      }
+    },
+    "centromedico_ejemplo__create_agenda_pacientes_ficha_pollavisos": {
+      "args": [
+        "run",
+        "--site",
+        "sistemas-centromedico-ejemplo-cl",
+        "--op",
+        "centromedico_ejemplo__create_agenda_pacientes_ficha_pollavisos"
       ],
       "stdin": "json",
       "effect": "write",
-      "capability": "paciente.write",
+      "capability": "agenda_pacientes_ficha_xhtml.write",
       "inputSchema": {
         "type": "object",
-        "properties": {},
-        "additionalProperties": false
+        "properties": {
+          "idPaciente": {
+            "type": "string"
+          },
+          "txtTelefono": {
+            "type": "string"
+          },
+          "txtEmail": {
+            "type": "string"
+          },
+          "selComuna": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "idPaciente",
+          "selComuna",
+          "txtEmail",
+          "txtTelefono"
+        ]
       },
       "outputSchema": {
         "type": "object",
@@ -142,13 +219,13 @@
         "additionalProperties": true
       }
     },
-    "read_previsional_api_v1_beneficiarios_id": {
+    "centromedico_ejemplo__read_previsional_beneficiarios": {
       "args": [
         "run",
         "--site",
         "sistemas-centromedico-ejemplo-cl",
         "--op",
-        "read_previsional_api_v1_beneficiarios_id"
+        "centromedico_ejemplo__read_previsional_beneficiarios"
       ],
       "stdin": "json",
       "effect": "read",
@@ -156,7 +233,119 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "fecha": {
+          "beneficiario_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "beneficiario_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": true
+      }
+    },
+    "centromedico_ejemplo__read_agenda_agenda_reservar": {
+      "args": [
+        "run",
+        "--site",
+        "sistemas-centromedico-ejemplo-cl",
+        "--op",
+        "centromedico_ejemplo__read_agenda_agenda_reservar"
+      ],
+      "stdin": "json",
+      "effect": "read",
+      "capability": "agenda_agenda_reservar_xhtml.read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": true
+      }
+    },
+    "centromedico_ejemplo__create_agenda_agenda_reservar_pollavisos": {
+      "args": [
+        "run",
+        "--site",
+        "sistemas-centromedico-ejemplo-cl",
+        "--op",
+        "centromedico_ejemplo__create_agenda_agenda_reservar_pollavisos"
+      ],
+      "stdin": "json",
+      "effect": "write",
+      "capability": "agenda_agenda_reservar_xhtml.write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "reservar_hora": {
+            "type": "string"
+          },
+          "selProfesional": {
+            "type": "string"
+          },
+          "calFecha": {
+            "type": "string"
+          },
+          "tblHoras_pagination": {
+            "type": "string"
+          },
+          "tblHoras_first": {
+            "type": "string"
+          },
+          "tblHoras_rows": {
+            "type": "string"
+          },
+          "tblHoras_instantSelection": {
+            "type": "string"
+          },
+          "idPaciente": {
+            "type": "string"
+          },
+          "txtMotivo": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calFecha",
+          "idPaciente",
+          "reservar_hora",
+          "selProfesional",
+          "tblHoras_first",
+          "tblHoras_instantSelection",
+          "tblHoras_pagination",
+          "tblHoras_rows",
+          "txtMotivo"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": true
+      }
+    },
+    "centromedico_ejemplo__read_agenda_agenda_reservas": {
+      "args": [
+        "run",
+        "--site",
+        "sistemas-centromedico-ejemplo-cl",
+        "--op",
+        "centromedico_ejemplo__read_agenda_agenda_reservas"
+      ],
+      "stdin": "json",
+      "effect": "read",
+      "capability": "agenda_agenda_reservas_xhtml.read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "idPaciente": {
             "type": "string"
           }
         },
@@ -168,28 +357,44 @@
         "additionalProperties": true
       }
     },
-    "ver_reservas_de_paciente": {
+    "centromedico_ejemplo__create_agenda_agenda_reservas_pollavisos": {
       "args": [
         "run",
         "--site",
         "sistemas-centromedico-ejemplo-cl",
         "--op",
-        "ver_reservas_de_paciente"
+        "centromedico_ejemplo__create_agenda_agenda_reservas_pollavisos"
       ],
       "stdin": "json",
       "effect": "write",
-      "capability": "paciente.write",
+      "capability": "agenda_agenda_reservas_xhtml.write",
       "inputSchema": {
         "type": "object",
         "properties": {
           "idPaciente": {
             "type": "string"
           },
-          "idPaciente_1": {
+          "idReserva": {
+            "type": "string"
+          },
+          "calNuevaFecha": {
+            "type": "string"
+          },
+          "selBloque": {
+            "type": "string"
+          },
+          "selMotivoCancel": {
             "type": "string"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": [
+          "calNuevaFecha",
+          "idPaciente",
+          "idReserva",
+          "selBloque",
+          "selMotivoCancel"
+        ]
       },
       "outputSchema": {
         "type": "object",
@@ -197,17 +402,17 @@
         "additionalProperties": true
       }
     },
-    "emitir_boleta": {
+    "centromedico_ejemplo__read_caja_boleta": {
       "args": [
         "run",
         "--site",
         "sistemas-centromedico-ejemplo-cl",
         "--op",
-        "emitir_boleta"
+        "centromedico_ejemplo__read_caja_boleta"
       ],
       "stdin": "json",
-      "effect": "write",
-      "capability": "boleta.write",
+      "effect": "read",
+      "capability": "caja_boleta_php.read",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -216,8 +421,31 @@
           },
           "reserva": {
             "type": "string"
-          },
-          "reserva_1": {
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": true
+      }
+    },
+    "centromedico_ejemplo__create_caja_boleta_guardar": {
+      "args": [
+        "run",
+        "--site",
+        "sistemas-centromedico-ejemplo-cl",
+        "--op",
+        "centromedico_ejemplo__create_caja_boleta_guardar"
+      ],
+      "stdin": "json",
+      "effect": "write",
+      "capability": "caja_boleta_php.write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "reserva": {
             "type": "string"
           },
           "rut": {
@@ -233,7 +461,14 @@
             "type": "string"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": [
+          "glosa",
+          "medio_pago",
+          "monto",
+          "reserva",
+          "rut"
+        ]
       },
       "outputSchema": {
         "type": "object",
@@ -241,17 +476,46 @@
         "additionalProperties": true
       }
     },
-    "imprimir_boleta": {
+    "centromedico_ejemplo__read_caja_imprimir": {
       "args": [
         "run",
         "--site",
         "sistemas-centromedico-ejemplo-cl",
         "--op",
-        "imprimir_boleta"
+        "centromedico_ejemplo__read_caja_imprimir"
       ],
       "stdin": "json",
       "effect": "read",
-      "capability": "boleta.read",
+      "capability": "caja_imprimir_php.read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "folio": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "folio"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": true
+      }
+    },
+    "centromedico_ejemplo__read_agenda_pacientes_nuevo": {
+      "args": [
+        "run",
+        "--site",
+        "sistemas-centromedico-ejemplo-cl",
+        "--op",
+        "centromedico_ejemplo__read_agenda_pacientes_nuevo"
+      ],
+      "stdin": "json",
+      "effect": "read",
+      "capability": "agenda_pacientes_nuevo_xhtml.read",
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -263,21 +527,84 @@
         "additionalProperties": true
       }
     },
-    "registrar_paciente_nuevo": {
+    "centromedico_ejemplo__create_agenda_pacientes_nuevo_pollavisos": {
       "args": [
         "run",
         "--site",
         "sistemas-centromedico-ejemplo-cl",
         "--op",
-        "registrar_paciente_nuevo"
+        "centromedico_ejemplo__create_agenda_pacientes_nuevo_pollavisos"
       ],
       "stdin": "json",
       "effect": "write",
-      "capability": "nuevo.write",
+      "capability": "agenda_pacientes_nuevo_xhtml.write",
       "inputSchema": {
         "type": "object",
         "properties": {
+          "txtRut": {
+            "type": "string"
+          },
+          "txtNombres": {
+            "type": "string"
+          },
+          "txtApellidos": {
+            "type": "string"
+          },
+          "calNacimiento": {
+            "type": "string"
+          },
           "selRegion": {
+            "type": "string"
+          },
+          "selComuna": {
+            "type": "string"
+          },
+          "txtTelefono": {
+            "type": "string"
+          },
+          "selPrevision": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calNacimiento",
+          "selComuna",
+          "selPrevision",
+          "selRegion",
+          "txtApellidos",
+          "txtNombres",
+          "txtRut",
+          "txtTelefono"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": true
+      }
+    },
+    "centromedico_ejemplo__read_agenda_reportes_agenda_dia": {
+      "args": [
+        "run",
+        "--site",
+        "sistemas-centromedico-ejemplo-cl",
+        "--op",
+        "centromedico_ejemplo__read_agenda_reportes_agenda_dia"
+      ],
+      "stdin": "json",
+      "effect": "read",
+      "capability": "agenda_rest_reportes_agenda_dia.read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "fecha": {
+            "type": "string"
+          },
+          "sucursal": {
+            "type": "string"
+          },
+          "formato": {
             "type": "string"
           }
         },

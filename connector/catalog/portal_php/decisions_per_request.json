@@ -58,7 +58,7 @@
   "critical": false,
   "role": "form_page",
   "verb": "read",
-  "business_action": "buscar cliente",
+  "business_action": null,
   "p_critical": 0.3,
   "decided_by": "baseline"
  },
@@ -67,7 +67,7 @@
   "critical": true,
   "role": "business_read",
   "verb": "read",
-  "business_action": "buscar cliente",
+  "business_action": null,
   "p_critical": 0.7,
   "decided_by": "baseline"
  },
@@ -76,7 +76,7 @@
   "critical": false,
   "role": "form_page",
   "verb": "read",
-  "business_action": "buscar cliente",
+  "business_action": null,
   "p_critical": 0.3,
   "decided_by": "baseline"
  },
@@ -85,7 +85,7 @@
   "critical": false,
   "role": "form_page",
   "verb": "read",
-  "business_action": "crear pedido",
+  "business_action": null,
   "p_critical": 0.3,
   "decided_by": "baseline"
  },
@@ -94,7 +94,7 @@
   "critical": true,
   "role": "business_read",
   "verb": "read",
-  "business_action": "buscar cliente",
+  "business_action": null,
   "p_critical": 0.7,
   "decided_by": "baseline"
  },
@@ -103,7 +103,7 @@
   "critical": true,
   "role": "business_read",
   "verb": "read",
-  "business_action": "buscar cliente",
+  "business_action": null,
   "p_critical": 0.7,
   "decided_by": "baseline"
  },
@@ -112,7 +112,7 @@
   "critical": true,
   "role": "business_read",
   "verb": "read",
-  "business_action": "buscar cliente",
+  "business_action": null,
   "p_critical": 0.7,
   "decided_by": "baseline"
  },
@@ -121,7 +121,7 @@
   "critical": true,
   "role": "business_read",
   "verb": "read",
-  "business_action": "buscar cliente",
+  "business_action": null,
   "p_critical": 0.7,
   "decided_by": "baseline"
  },
@@ -130,7 +130,7 @@
   "critical": true,
   "role": "business_read",
   "verb": "read",
-  "business_action": "buscar cliente",
+  "business_action": null,
   "p_critical": 0.7,
   "decided_by": "baseline"
  },
@@ -139,7 +139,7 @@
   "critical": true,
   "role": "business_read",
   "verb": "read",
-  "business_action": "buscar cliente",
+  "business_action": null,
   "p_critical": 0.7,
   "decided_by": "baseline"
  }

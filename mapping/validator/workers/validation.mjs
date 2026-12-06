@@ -1,4 +1,4 @@
-// Stub según la descripción en docs/03 (object/text no están en el snapshot)
+// Stub following the description in docs/03 (object/text are not in the snapshot)
 export const invalid = (m) => Object.assign(new Error(m), { code: "invalid" });
 export function object(v, keys) {
   if (!v || typeof v !== "object" || Array.isArray(v) || Object.getPrototypeOf(v) !== Object.prototype) throw invalid("Invalid input fields");

@@ -6,8 +6,8 @@ const calls: [string, any][] = JSON.parse(process.argv[2] || '[["hechos_esencial
 for (const [n, a] of calls) {
   const t = site.tools.find((x) => x.name === n)!;
   const r: any = await execute("u", site, t, a);
-  const p = r.pasos[0];
-  console.log("==", n, p.status, p.omitido || "", "tablas", (p.tablas || []).map((x: any) => x.length));
-  for (const x of (p.tablas || []).slice(0, 4)) console.log("   ", JSON.stringify(x.slice(0, 3)).slice(0, 400));
-  if (p.texto && !p.tablas) console.log("   ", p.texto.slice(0, 300));
+  const p = r.steps[0];
+  console.log("==", n, p.status, p.skipped || "", "tables", (p.tables || []).map((x: any) => x.length));
+  for (const x of (p.tables || []).slice(0, 4)) console.log("   ", JSON.stringify(x.slice(0, 3)).slice(0, 400));
+  if (p.text && !p.tables) console.log("   ", p.text.slice(0, 300));
 }

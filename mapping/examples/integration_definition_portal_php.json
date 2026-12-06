@@ -1,21 +1,21 @@
 {
   "version": 2,
-  "id": "127-0-0-1",
+  "id": "127-0-0-1-8770",
   "revision": "2026-12-06",
-  "name": "127.0.0.1 (legacy, mapeado por DADI)",
+  "name": "127.0.0.1:8770 (legacy, mapped by DADI)",
   "category": "Legacy",
   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><title>Legacy</title><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 9h10M7 13h6\"/></svg>",
   "source": {
-    "docsUrl": "https://127.0.0.1",
-    "sourceUrl": "https://127.0.0.1",
-    "version": "Mapeado por DADI desde network requests, 2026-12-06, decidido por baseline"
+    "docsUrl": "https://127.0.0.1:8770",
+    "sourceUrl": "https://127.0.0.1:8770",
+    "version": "Mapped by DADI from network requests, 2026-12-06, decided by baseline"
   },
   "origins": [
-    "https://127.0.0.1"
+    "https://127.0.0.1:8770"
   ],
   "auth": {
     "type": "bearer",
-    "vaultRef": "127-0-0-1.login"
+    "vaultRef": "127-0-0-1-8770.login"
   },
   "transport": {
     "kind": "cli",
@@ -23,19 +23,19 @@
     "credentialEnv": "DADI_PORTAL_SECRET"
   },
   "setup": {
-    "label": "Usuario y clave de 127.0.0.1 (formato usuario:clave)",
-    "guideUrl": "https://127.0.0.1",
+    "label": "User and password for 127.0.0.1:8770 (format user:password)",
+    "guideUrl": "https://127.0.0.1:8770",
     "permissions": [
-      "read: formulario_buscar_get_buscar_php",
-      "read: ver_cliente_php_id",
-      "write: crear_pedido_guardar_pedido_php",
-      "write: guardar_cambios_guardar_cliente_php"
+      "read: 127_0_0_1_8770__read_buscar",
+      "read: 127_0_0_1_8770__read_saldo",
+      "write: 127_0_0_1_8770__write_guardar_pedido",
+      "write: 127_0_0_1_8770__write_guardar_cliente"
     ]
   },
   "probe": {
-    "operation": "formulario_buscar_get_buscar_php",
+    "operation": "127_0_0_1_8770__read_buscar",
     "input": {},
-    "cost": "Gratis: inicia sesión en el portal y hace una consulta de solo lectura"
+    "cost": "Free: logs in to the portal and runs one read-only query"
   },
   "capabilities": [
     "buscar_php.read",
@@ -44,13 +44,13 @@
     "guardar_cambios.write"
   ],
   "operations": {
-    "formulario_buscar_get_buscar_php": {
+    "127_0_0_1_8770__read_buscar": {
       "args": [
         "run",
         "--site",
-        "127-0-0-1",
+        "127-0-0-1-8770",
         "--op",
-        "formulario_buscar_get_buscar_php"
+        "127_0_0_1_8770__read_buscar"
       ],
       "stdin": "json",
       "effect": "read",
@@ -70,13 +70,13 @@
         "additionalProperties": true
       }
     },
-    "ver_cliente_php_id": {
+    "127_0_0_1_8770__read_saldo": {
       "args": [
         "run",
         "--site",
-        "127-0-0-1",
+        "127-0-0-1-8770",
         "--op",
-        "ver_cliente_php_id"
+        "127_0_0_1_8770__read_saldo"
       ],
       "stdin": "json",
       "effect": "read",
@@ -85,9 +85,6 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
-          },
-          "id_1": {
             "type": "string"
           }
         },
@@ -99,13 +96,13 @@
         "additionalProperties": true
       }
     },
-    "crear_pedido_guardar_pedido_php": {
+    "127_0_0_1_8770__write_guardar_pedido": {
       "args": [
         "run",
         "--site",
-        "127-0-0-1",
+        "127-0-0-1-8770",
         "--op",
-        "crear_pedido_guardar_pedido_php"
+        "127_0_0_1_8770__write_guardar_pedido"
       ],
       "stdin": "json",
       "effect": "write",
@@ -131,13 +128,13 @@
         "additionalProperties": true
       }
     },
-    "guardar_cambios_guardar_cliente_php": {
+    "127_0_0_1_8770__write_guardar_cliente": {
       "args": [
         "run",
         "--site",
-        "127-0-0-1",
+        "127-0-0-1-8770",
         "--op",
-        "guardar_cambios_guardar_cliente_php"
+        "127_0_0_1_8770__write_guardar_cliente"
       ],
       "stdin": "json",
       "effect": "write",

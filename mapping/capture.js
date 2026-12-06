@@ -1,10 +1,10 @@
-// DADI mapping: captura HAR + log de acciones de la persona (clicks, submits, inputs).
-// Uso: node capture.js <url> [outDir] [--headless] [--script=flujo.js] [--repeat=2]
-//   Sin --script se abre el navegador y tú haces el trabajo; cierra la ventana para terminar.
-//   Marca intenciones de negocio desde la consola del navegador: __dadiMark("crear orden")
-//   --repeat=2 corre el flujo dos veces con inputs distintos (el flujo recibe {run}); el mapper compara
-//   las dos pasadas para separar parámetros de constantes.
-//   La clave de DADI_PASS se borra del HAR al terminar.
+// DADI mapping: records a HAR + the person's action log (clicks, submits, inputs).
+// Usage: node capture.js <url> [outDir] [--headless] [--script=flow.js] [--repeat=2]
+//   Without --script the browser opens and you do the work; close the window to finish.
+//   Mark business intents from the browser console: __dadiMark("create order")
+//   --repeat=2 runs the flow twice with different inputs (the flow receives {run}); the mapper compares
+//   both passes to tell parameters from constants.
+//   The DADI_PASS password is removed from the HAR and the action log at the end.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -15,8 +15,8 @@ const outDir = args.filter(a => !a.startsWith('--'))[1] || 'capture';
 const headless = args.includes('--headless');
 const scriptArg = args.find(a => a.startsWith('--script='));
 const repeat = parseInt((args.find(a => a.startsWith('--repeat=')) || '--repeat=1').split('=')[1], 10);
-const { scrubHar } = require('./scrub');
-if (!url) { console.error('uso: node capture.js <url> [outDir] [--headless] [--script=flujo.js]'); process.exit(1); }
+const { scrubRun } = require('./scrub');
+if (!url) { console.error('usage: node capture.js <url> [outDir] [--headless] [--script=flow.js] [--repeat=2]'); process.exit(1); }
 fs.mkdirSync(outDir, { recursive: true });
 
 const actionsFile = path.join(outDir, 'actions.jsonl');
@@ -41,11 +41,11 @@ const { INIT } = require('./instrument');
       await flow(page, intent => log({ kind: 'intent', t: Date.now(), intent }), { run, repeat });
     }
   } else {
-    console.log('Haz el trabajo en el navegador. Cierra la ventana para terminar.');
+    console.log('Do the work in the browser. Close the window to finish.');
     await new Promise(r => page.on('close', r));
   }
   await context.close();
   await browser.close();
-  const n = scrubHar(path.join(outDir, 'network.har'));
-  console.log('listo:', outDir, n ? `(${n} apariciones de la clave borradas del HAR)` : '');
+  const n = scrubRun(outDir);
+  console.log('done:', outDir, n ? `(${n} occurrences of the credentials replaced in the HAR and action log)` : '');
 })();

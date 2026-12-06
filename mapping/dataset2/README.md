@@ -1,9 +1,12 @@
-# Dataset 2: jornada de admisión en un centro médico (otro stack)
+# Dataset 2: an admissions workday at a medical center (another stack)
 
-- `jornada_admision.har`: lo crudo, HAR 1.2 (79 requests). Agenda en JSF/PrimeFaces (POST AJAX con `javax.faces.ViewState` a la misma `.xhtml`), caja en PHP clásico (`boleta.php?accion=...`, csrf en input oculto) y REST JSON para validar previsión.
-- `etiquetas.json`: ground truth (22 críticas), aparte.
-- `tarea_admision.md`: el trabajo y las acciones de negocio.
-- `ejemplo_llamada_jev.json`: el body exacto que el mapper manda a Jev para una request ambigua (seleccionar fila de horas, que no reserva nada).
-- `generar_dataset2.py`: regenera todo. Datos ficticios.
+- `admissions_workday.har`: the raw capture, HAR 1.2 (79 requests). Scheduling in JSF/PrimeFaces (AJAX POSTs with `javax.faces.ViewState` to the same `.xhtml`), a cashier in classic PHP (`boleta.php?accion=...`, csrf in a hidden input) and REST JSON to validate health insurance.
+- `labels.json`: ground truth (22 critical), kept apart.
+- `task_admissions.md`: the job and the business actions.
+- `example_jev_call.json`: the exact body the mapper sends to Jev for an ambiguous request (selecting a row of available slots, which books nothing).
+- `generate_dataset2.py`: regenerates everything. Fictitious data; the portal UI is in Spanish.
+- `integration_definition.json`: what the mapper produces from this HAR with the baseline (no Jev).
 
-Trampas: autocompletar, combos, paginación, selección de fila y diálogos son POST AJAX igual que las escrituras; un `p:poll` cada 15 s; analytics de Hotjar y Sentry.
+Traps: autocomplete, dropdowns, paging, row selection and dialogs are AJAX POSTs just like the writes; a `p:poll` every 15 s; Hotjar and Sentry analytics.
+
+Evaluate: the same as `dataset/`, with `admissions_workday.har`, `task_admissions.md` and `--site sistemas.centromedico-ejemplo.cl`. Baseline: precision 0.55, recall 1.00.

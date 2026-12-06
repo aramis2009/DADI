@@ -1,103 +1,131 @@
-# Mapping generalista: de network requests a acciones de negocio
+# Generalist mapping: from network requests to business actions
 
-Etapa entre CUA-GUI y Build/Catalog. Entrada: el HAR de una jornada (más, si existe, el log de clicks de `capture.js`) y la descripción del trabajo de la persona. Salida: `mapping.json` (PoData) con las acciones de negocio, su verbo real, los pasos HTTP de cada una, sus dependencias y el % de uso para priorizar.
+The stage between CUA-GUI and Build/Catalog. Input: the HAR of a workday (plus, when there is one, the click log from `capture.js`) and the description of the person's task. Output: `mapping.json` (PoData) with the business actions, their real verb, the HTTP steps of each one, their dependencies and their usage % for prioritizing, plus the team's integration definition v2 and `replay.json` for the runner.
 
-## Uso rápido: dale el link de un sitio legacy
+## Quick start: give it the link of a legacy site
 
 ```bash
 cd mapping
-npm install && npm run setup                 # una vez: Playwright + Chromium
-export DADI_USER='usuario' DADI_PASS='clave' # opcional, si el sitio pide login (nunca en la línea de comandos)
-export OPENROUTER_API_KEY=...                # opcional, activa Jev; sin key corre solo con reglas universales
-./dadi map https://portal-legacy.ejemplo.cl \
-   --tarea "Operador que ingresa pedidos y consulta clientes" \
-   --acciones "buscar cliente,ver cliente,crear pedido"   # opcional
+npm install && npm run setup                   # once: Playwright + Chromium
+export DADI_USER='user' DADI_PASS='password'   # optional, if the site needs a login (never on the command line)
+export OPENROUTER_API_KEY=...                  # optional, turns Jev on; without a key it runs on universal rules only
+./dadi map https://legacy-portal.example.cl \
+   --task "Clerk who enters orders and looks up customers" \
+   --actions "search customer,view customer,create order"   # optional
 ```
 
-Opciones: `--max-pages=20`, `--login-url=URL` (si el login está en otra página), `--headed` (ver el navegador), `--allow-writes` (también envía formularios que escriben; solo en sitios de prueba), `--out=dir`.
+Options: `--max-pages=20`, `--login-url=URL` (when the login is on another page), `--headed` (watch the browser), `--allow-writes` (also submits forms that write; test sites only), `--out=dir`. The old Spanish flags `--tarea`, `--tarea-file` and `--acciones` still work.
 
-Qué hace `explore.js` (genérico, no sabe nada del sitio):
-- Si hay `DADI_USER`/`DADI_PASS`, busca el formulario con campo de contraseña y entra.
-- Recorre en anchura los links del mismo sitio, hasta `--max-pages`. Nunca abre links de salir, eliminar, borrar o anular, ni descarga archivos.
-- En cada página inventaría los formularios. Envía con datos de prueba solo los seguros (GET o de búsqueda). Los que escriben (POST de crear, guardar, etc.) quedan en `forms.json` como acciones detectadas, sin enviar.
-- Graba `network.har` y `actions.jsonl` (qué página o formulario estaba explorando en cada momento), y se lo pasa a `mapper.py`.
+What `explore.js` does (generic, it knows nothing about the site):
+- With `DADI_USER`/`DADI_PASS`, it finds the form with a password field and logs in.
+- It walks the site's links breadth-first, up to `--max-pages`. It never opens logout, delete, remove or void links, and never downloads files.
+- On each page it lists the forms. It submits with test data only the safe ones (GET or search). The ones that write (create, save, etc.) stay in `forms.json` as detected actions, not submitted.
+- It records `network.har` and `actions.jsonl` (which page or form it was exploring at each moment) and hands them to `mapper.py`.
 
-Resultado en `runs/<sitio>_<hora>/`:
-- **`integration_definition.json`**: la salida final, en el formato v2 de la base del equipo (`research-code-daniel/docs/03-integration-definition.md`). Cada acción de negocio crítica es una `operation`; `effect` sale del verbo que decide Jev (create/update/delete = `write`, read = `read`); los formularios de escritura detectados y no enviados también entran como `write`. Se valida al final con el validador real del equipo (`validator/`, copia de `definition.mjs` y `validation.mjs`).
-- `replay.json`: los pasos HTTP de cada operation (método, URL, body, dependencias), para el runner.
-- `mapping.json` (PoData), `report.md`, `forms.json`, `network.har`.
+Results in `runs/<site>_<time>/`:
+- **`integration_definition.json`**: the final output, in the v2 format of the team's base (`research-code-daniel/docs/03-integration-definition.md`). Each critical business action is an `operation` whose id is the action's `action_id`; `effect` comes from the verb Jev decides (create/update/delete = `write`, read = `read`); write forms detected and not submitted also become `write` operations. It is checked at the end with the team's real validator (`validator/`, a copy of `definition.mjs` and `validation.mjs`).
+- `replay.json`: the HTTP steps of each operation (method, URL, body, dependencies), keyed by `action_id`, for the runner.
+- `mapping.json` (PoData), `report.md`, `forms.json`, `network.har`, `decisions_per_request.json`.
 
-Por qué `transport: cli` (`dadi-run`) y no `http`: el transport http del host manda el input como JSON, no manda query string en GET, no maneja cookies de sesión ni formularios urlencoded/ViewState, y exige https. Un portal legacy necesita todo eso. Cada operation llama a `dadi-run run --site <id> --op <op>` con el input por stdin; la credencial llega en `DADI_<SITIO>_SECRET` como `usuario:clave`. **`dadi-run` todavía no existe**: es la etapa de Build (repetir los pasos de `replay.json`).
+Why `transport: cli` (`dadi-run`) and not `http`: the host's http transport sends the input as JSON, sends no query string on GET, handles no session cookies, urlencoded forms or ViewState, and requires https. A legacy portal needs all of that. Each operation calls `dadi-run run --site <id> --op <action_id>` with the input on stdin; the credential arrives in `DADI_<SITE>_SECRET` as `user:password`.
 
-Para mapear escrituras reales (crear, editar, anular) en un sitio de verdad, lo correcto es que una persona o el agente CUA haga el trabajo con `capture.js` (graba lo mismo mientras alguien opera), porque el explorador automático no debe escribir en sistemas reales.
+To map real writes (create, edit, void) on a real site, a person or the CUA agent should do the work with `capture.js` (it records the same things while someone operates), because the automatic explorer must not write to real systems.
 
-## dadi-run: ejecutar las operaciones mapeadas (etapa Build)
+## action_id: one stable id per action
 
-`dadi-run` repite por HTTP lo que el Mapping dejó en `replay.json`, como lo haría el navegador, y devuelve JSON. Es el `command` del transport `cli` de la integration definition.
+Every mapped action gets an `action_id`, so the API catalog and the MCP catalog can be built from the same ids. The same id is:
+- `actions[<name>].action_id` (and `unexecuted_forms[].action_id`) in `mapping.json`,
+- the key of `operations` (and `operations[<id>].action_id`) in `replay.json`,
+- the operation id in `integration_definition.json`, and what `dadi-run run --op` takes.
 
-```bash
-./dadi-run install runs/<sitio>_<hora>          # deja replay.json en sites/<id>/
-export DADI_PORTAL_SECRET='usuario:clave'        # el nombre exacto sale en credentialEnv
-echo '{"estado":"Emitida"}' | ./dadi-run run --site <id> --op buscar_guia
-./dadi-run list                                  # operaciones e inputs de cada sitio
-./dadi-run verify --site <id> [--allow-writes]   # repite cada operación con los valores grabados
-ln -s "$PWD/dadi-run" /usr/local/bin/dadi-run    # para que Harness lo encuentre en el PATH
-```
+Format: `<site>__<verb>_<resource>`, snake_case ASCII, at most 64 characters (the MCP tool-name limit).
 
-Lo que resuelve solo, con reglas universales: login y cookies (y vuelve a entrar si la sesión expira), estado de página fresco antes de cada POST (`__VIEWSTATE`, `__EVENTVALIDATION`, `javax.faces.ViewState`, csrf, sin nombres fijos), ids y tokens que salen de respuestas anteriores, timestamps anti-caché, y combos por su texto visible ("Metropolitana" -> valor de la opción). Si el replay HTTP falla, repite la operación en un navegador real llenando los mismos campos (`DADI_FORCE_BROWSER=1` lo fuerza).
-
-Cada campo de cada paso queda clasificado en `replay.json`: `parametro` (lo escribe la persona; pasa al inputSchema con el nombre de su etiqueta visible y, si es un combo fijo, con `enum`), `estado_pagina`, `dependencia`, `sesion`, `boton`, `constante`, `timestamp` o `secreto`. Con dos pasadas de inputs distintos (`capture.js --repeat=2`) la variación entre pasadas confirma qué es parámetro.
-
-Portal de prueba vivo, estilo ASP.NET WebForms con ViewState firmado y EventValidation de verdad: `python3 ejemplo/portales/webforms.py` (usuario `operador`, clave `sgt2026`), con el flujo del operador en `ejemplo/flujos/webforms.js`.
-
-Las contraseñas nunca quedan en los artefactos: `capture.js` y `explore.js` las borran del HAR y el mapper las enmascara por nombre de campo o por valor.
-
-## Principio: nada específico del sitio en el código
-
-El código solo tiene reglas que valen para cualquier sitio y stack. Todo lo que depende del sitio lo decide la **Decisions API (Jev)** de OpenRouter.
-
-| Paso | Quién decide | Qué hace |
+| Part | Rule | Examples |
 |---|---|---|
-| 1. Reglas universales | código | Saca estáticos (por extensión o MIME), telemetría conocida, OPTIONS, terceros, 304 y polling (misma request repetida a intervalos regulares). |
-| 2. Descripción compacta | código | Por request: método, URL con ids genéricos, body con tokens opacos recortados, respuesta resumida (JSON, texto visible del HTML/XML), request anterior y siguiente, click que la disparó. |
-| 3. Decisión | **Jev** | Por request, 4 preguntas tipadas: `role` (choice), `critical` (noul), `verb` real (create/read/update/delete/auth/none, sin importar el método HTTP) y `business_action` (choice entre las acciones del trabajo). |
-| 4. Dependencias | código | Si una request crítica usa un valor salido de otra respuesta (token, id, ViewState, input oculto, Set-Cookie, Location), esa otra también pasa a crítica. |
-| 5. Catálogo | código | Agrupa pasos críticos consecutivos por acción y calcula `uso_pct` (veces que aparece / total) para priorizar herramientas. |
+| `site` | The site's registrable name without the TLD; IPs and localhost keep the port | `bcentral.cl` -> `bcentral`, `www.sii.gob.cl` -> `sii`, `intranet.transportes-ejemplo.cl` -> `transportes_ejemplo`, `127.0.0.1:8771` -> `127_0_0_1_8771` |
+| `verb` | `read`, `create`, `update`, `delete`, `auth`, or `write` (a form seen but never submitted) | |
+| `resource` | Path of the step that carries the action's effect (the last write step, else the last business read), without value segments (`{id}`), extensions, `api`, `rest` or `v1`; plus what was triggered on that URL, because several actions often share it: the button, or the `__EVENTTARGET` / `javax.faces.source` control (WebForms, JSF), or a dispatch parameter such as `?accion=emitir` | `/SGT/Guias/DetalleGuia.aspx` + `ctl00$cph$btnCambiarEstado` -> `sgt_guias_detalleguia_cambiarestado` |
 
-Así un POST a la misma URL en ASP.NET WebForms, JSF o PHP se separa por lo que hace realmente, sin reglas por framework.
+Examples from the WebForms test portal: `127_0_0_1_8771__create_sgt_guias_nuevaguia_guardar`, `127_0_0_1_8771__update_sgt_guias_detalleguia_cambiarestado`, `127_0_0_1_8771__delete_sgt_guias_detalleguia_confirmaranulacion`, `127_0_0_1_8771__read_sgt_reportes_guiapdf`.
 
-## Uso
+Properties:
+- Deterministic: it depends only on the requests, never on the action's human name or on Jev's answers, so re-mapping the same site (the 48 h maintenance loop) gives the same ids.
+- Unique within a site: if two actions end on the very same request, the second one gets `_2` (in order of appearance). If the id does not fit in 64 characters, the leading path segments are dropped and a 4-hex hash of the full id is appended.
+- The words in `resource` come from the site's own URLs and controls, so they are in the site's language. The human, English name of the action is the key in `mapping.json` and `action` in `replay.json`.
+- The code is `action_id()` in `universal.py`.
+
+## dadi-run: run the mapped operations (Build stage)
+
+`dadi-run` replays over HTTP what the Mapping left in `replay.json`, the way the browser would, and returns JSON. It is the `command` of the integration definition's `cli` transport.
 
 ```bash
-# capturar (o usar un HAR exportado de DevTools)
-node capture.js https://portal.ejemplo.cl capture/
-
-export OPENROUTER_API_KEY=...          # sin key corre la línea base (solo reglas HTTP)
-python3 mapper.py capture/ --task-file tarea.md --actions "acción 1,acción 2,..."
-python3 mapper.py capture/ ... --dump-jev jev.jsonl   # ver exactamente lo que se le manda a Jev
-python3 evaluar.py capture/decisiones_por_request.json etiquetas.json
+./dadi-run install runs/<site>_<time>            # puts replay.json in sites/<id>/
+export DADI_PORTAL_SECRET='user:password'        # the exact name is in credentialEnv
+echo '{"estado":"Emitida"}' | ./dadi-run run --site <id> --op <action_id>   # or the action's name: --op "search guide"
+./dadi-run list                                  # operations (action_id, name, inputs) of each site
+./dadi-run verify --site <id> [--allow-writes]   # replays each operation with the recorded values and looks for the change
+ln -s "$PWD/dadi-run" /usr/local/bin/dadi-run    # so Harness finds it on the PATH
 ```
 
-## Datasets de prueba (dos stacks distintos, mismo pipeline sin cambios)
+Output: `{"ok", "action_id", "action", "via": "http"|"browser", "errors", "result", "steps", "ms"}`, where `result` is a summary of the last response (title, messages, tables, form fields, links, JSON, or the downloaded file).
 
-| Dataset | Stack | Requests | Críticas reales | Línea base sin Jev |
+What it resolves on its own, with universal rules: login and cookies (and it logs in again if the session expires), fresh page state before each POST (`__VIEWSTATE`, `__EVENTVALIDATION`, `javax.faces.ViewState`, csrf, with no fixed names), ids and tokens that come from earlier responses, anti-cache timestamps, and dropdowns by their visible text ("Metropolitana" -> the option's value). If the HTTP replay fails, it repeats the operation in a real browser filling the same fields (`DADI_FORCE_BROWSER=1` forces it); a field or button that is not on the page makes it fail instead of reporting success. `verify --allow-writes` runs create before update and delete, and feeds the id the create just produced (from the result URL or JSON) to the update and delete, so it never touches recorded records.
+
+Each field of each step is classified in `replay.json`: `parameter` (the person types it; it goes into the inputSchema named after its visible label and, for a fixed dropdown, with an `enum`), `page_state`, `dependency`, `session`, `button`, `constant`, `timestamp`, `secret`, `user`, `file` or `external`. With two passes using different inputs (`capture.js --repeat=2`) the variation between passes confirms what is a parameter. Input names come from the site's visible labels, so they are in the site's language (`rut_cliente`, `region_destino`).
+
+Live test portal, ASP.NET WebForms style with a signed ViewState and real EventValidation: `python3 examples/portals/webforms.py` (user `operador`, password `sgt2026`), with the operator's flow in `examples/flows/webforms.js`.
+
+Passwords never stay in the artifacts: `capture.js` and `explore.js` replace them (and mark the username) in the HAR and in the action log, field values are never logged as labels, and the mapper masks them by field name or by value.
+
+## Principle: nothing site-specific in the code
+
+The code only has rules that hold for any site and stack. Everything that depends on the site is decided by OpenRouter's **Decisions API (Jev)**.
+
+| Step | Who decides | What it does |
+|---|---|---|
+| 1. Universal rules | code | Drops static files (by extension or MIME), known telemetry and trackers, OPTIONS, third parties, failed requests and polling (the same request repeated at regular intervals). |
+| 2. Compact description | code | Per request: method, URL with generic ids, body with opaque tokens cut, summarized response (JSON, visible text of the HTML/XML), previous and next request, the click that triggered it. |
+| 3. Decision | **Jev** | Per request, 4 typed questions: `role` (choice), `critical` (noul), the real `verb` (create/read/update/delete/auth/none, whatever the HTTP method) and `business_action` (choice among the task's actions). |
+| 4. Dependencies | code | If a critical request uses a value that came from another response (token, id, ViewState, hidden input, Set-Cookie, Location), that other one becomes critical too. |
+| 5. Catalog | code | Groups consecutive critical steps by action, computes `usage_pct` (times it appears / total) to prioritize tools, and gives each action its `action_id`. |
+
+The state sent to Jev has these keys: `person_task`, `request` (`method`, `url`, `query`, `relevant_headers`, `body`), `response` (`status`, `summary`), `triggering_ui_action`, `prev_request`, `next_request`. `dataset2/example_jev_call.json` shows one full call.
+
+This way a POST to the same URL in ASP.NET WebForms, JSF or PHP is told apart by what it really does, without per-framework rules.
+
+## Usage
+
+```bash
+# capture (or use a HAR exported from DevTools)
+node capture.js https://portal.example.cl capture/
+
+export OPENROUTER_API_KEY=...          # without a key it runs the baseline (HTTP rules only)
+python3 mapper.py capture/ --task-file task.md --actions "action 1,action 2,..."
+python3 mapper.py capture/ ... --dump-jev jev.jsonl   # see exactly what is sent to Jev
+python3 evaluate.py capture/decisions_per_request.json labels.json
+```
+
+## Test datasets (two different stacks, same pipeline unchanged)
+
+| Dataset | Stack | Requests | Actually critical | Baseline without Jev |
 |---|---|---|---|---|
-| `dataset/` operador de guías de despacho | ASP.NET WebForms | 131 | 26 | precisión 0.68, recall 0.96 |
-| `dataset2/` admisión de centro médico | JSF/PrimeFaces + PHP clásico + REST | 79 | 22 | precisión 0.55, recall 1.00 |
+| `dataset/` dispatch-guide operator | ASP.NET WebForms | 131 | 26 | precision 0.68, recall 1.00 |
+| `dataset2/` medical center admissions | JSF/PrimeFaces + classic PHP + REST | 79 | 22 | precision 0.55, recall 1.00 |
 
-La línea base encuentra casi todo lo crítico (gracias a la clausura de dependencias), pero confunde los POST de interfaz (combos, autocompletar, abrir modales, seleccionar fila, polling con ViewState) con escrituras de negocio. Eso es justo lo que tiene que resolver Jev. `dataset2/ejemplo_llamada_jev.json` muestra una llamada real que haría el mapper.
+The baseline finds everything critical (thanks to the dependency closure), but it confuses interface POSTs (dropdowns, autocomplete, opening modals, selecting a row, polling with ViewState) with business writes. That is exactly what Jev has to solve. With English action names on a Spanish site the baseline also cannot name the operations (it falls back to verb + path); Jev matches them across languages.
 
-Pendiente: correr con una `OPENROUTER_API_KEY` real y comparar contra la línea base. El formato de la llamada sigue la doc de OpenRouter y se probó contra un simulador del contrato.
+Pending: run with a real `OPENROUTER_API_KEY` and compare against the baseline. The call format follows OpenRouter's docs and was tested against a simulator of the contract.
 
-## Archivos
+## Files
+- `dadi`: CLI `./dadi map <url>` (explore + map).
+- `explore.js`: safe automatic explorer.
+- `capture.js`: Playwright; records the HAR + the click/submit/intent log while a person (or a flow script) works.
+- `instrument.js`: script injected in each page to log clicks, submits and intents.
+- `scrub.js`: removes the login credentials from the HAR and the action logs.
+- `mapper.py`: the pipeline (standard library only).
+- `universal.py`: universal rules shared by the mapper and dadi-run (noise and ids ported from har2sdk, MIT, see NOTICE; `action_id`).
 - `to_definition.py`: mapping.json -> integration definition v2 + replay.json.
-- `validator/`: validador del equipo (definition.mjs, validation.mjs) con un stub de `workers/validation.mjs` según docs/03.
-- `dadi`: CLI `./dadi map <url>` (explorar + mapear).
-- `explore.js`: explorador automático seguro.
-- `instrument.js`: script que registra clicks, submits e intenciones en cada página.
-- `capture.js`: Playwright, graba HAR + log de clicks/submits/intenciones.
-- `mapper.py`: pipeline (solo librería estándar).
-- `universal.py`: reglas universales compartidas por mapper y dadi-run (ruido e ids portados de har2sdk, MIT; ver NOTICE).
-- `dadi-run`, `dadi_run.py`: runner de las operaciones.
-- `evaluar.py`: precisión y recall contra etiquetas.
-- `ejemplo/`: portales de juguete. `portal_php.py` (login demo/demo, listados, búsqueda, formularios de escritura, links de eliminar) sirve para probar `./dadi map http://127.0.0.1:8770/` sin internet.
+- `dadi-run`, `dadi_run.py`, `browser_replay.js`: the runner and its fallback browser.
+- `validator/`: the team's validator (definition.mjs, validation.mjs) with a stub of `workers/validation.mjs` per docs/03.
+- `evaluate.py`: precision and recall against labels.
+- `examples/`: toy portals and flows. `portal_php.py` (login demo/demo, lists, search, write forms, delete links) is for trying `./dadi map http://127.0.0.1:8770/` without internet; `portal_legacy.py` is a single page over a JSON API; `portals/webforms.py` is the live WebForms portal.
