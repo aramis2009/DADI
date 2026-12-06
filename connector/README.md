@@ -18,6 +18,17 @@ npm run test:oauth     # simula el flujo OAuth que hacen Claude.ai y ChatGPT
 
 Abre http://localhost:8787 para la página del token.
 
+## Sitio real: CMF Chile (en vivo, sin login ni captcha)
+
+`catalog/cmf_chile/mapping.json` expone 8 consultas públicas de www.cmfchile.cl (buscar entidad, ficha, hechos esenciales, 12 mayores accionistas, sanciones, directores, hechos de los últimos 7 días y sanciones cursadas). Sale del reverse engineering en `sites/cmf_chile/`.
+
+```bash
+npm run demo:cmf     # conector solo con CMF en http://localhost:8787
+npm run test:cmf -- '[["buscar_entidad",{"mercado":"V","entidad":"RVEMI","Estado":"VI","filtro":"falabella"}],["ver_mayores_accionistas",{"rut":"90749000","tipoentidad":"RVEMI","mercado":"V"}]]'
+```
+
+El mapping puede anotar cada acción con `tool` (nombre), `descripcion`, `parametros` (descripción, requerido, ejemplo) y `filtro` (agrega un parámetro que deja solo las filas de tablas o CSV que contienen ese texto).
+
 ## Cómo se conecta cada cliente
 
 | Cliente | Cómo | Auth |

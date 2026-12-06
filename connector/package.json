@@ -10,7 +10,9 @@
     "dev": "tsx src/server.ts",
     "test": "tsx test/e2e.ts",
     "demo": "(python3 demo/portal_php.py &) && DADI_SITE_CREDS='{\"127.0.0.1:8770\":{\"user\":\"demo\",\"pass\":\"demo\"}}' tsx src/server.ts",
-    "test:oauth": "tsx test/oauth.ts"
+    "test:oauth": "tsx test/oauth.ts",
+    "demo:cmf": "DADI_CATALOG=catalog/cmf_chile tsx src/server.ts",
+    "test:cmf": "tsx test/cmf_live.ts"
   },
   "engines": {
     "node": ">=20"

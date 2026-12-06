@@ -66,16 +66,25 @@ function learn(s: Session, res: Res) {
 const needsLogin = (res: Res) => res.status === 401 || (/html/.test(res.type) && /<input[^>]+type=["']?password/i.test(res.text));
 
 // Resumen legible para el agente: JSON tal cual; HTML -> título, tablas, texto visible, links y formularios.
-export function summarize(res: Res) {
+const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+export function summarize(res: Res, filtro?: string) {
+  const f = filtro ? fold(filtro) : "";
   if (res.type.includes("json") || /^\s*[\[{]/.test(res.text)) {
     try { return { status: res.status, url: res.url, json: JSON.parse(res.text) }; } catch { /* sigue */ }
   }
-  if (!/html|xml/.test(res.type) && !/^\s*</.test(res.text)) return { status: res.status, url: res.url, texto: res.text.slice(0, 3000) };
+  if (!/html|xml/.test(res.type) && !/^\s*</.test(res.text)) {
+    if (!f) return { status: res.status, url: res.url, texto: res.text.slice(0, 3000) };
+    const lineas = res.text.split(/\r?\n/);
+    return { status: res.status, url: res.url, filtro, texto: [lineas[0], ...lineas.slice(1).filter((l) => fold(l).includes(f))].join("\n").slice(0, 6000) };
+  }
   const $ = cheerio.load(res.text.replace(/<\/(td|th|div|p|li|h\d|tr|label|option|span|a)>|<br\s*\/?>/gi, (m) => m + " "));
   $("script,style,noscript").remove();
-  const tablas = $("table").slice(0, 5).map((_, t) => [
-    $(t).find("tr").slice(0, 60).map((_, tr) => [$(tr).find("th,td").map((_, c) => $(c).text().trim().replace(/\s+/g, " ")).get()]).get(),
-  ]).get().filter((t: string[][]) => t.length);
+  const tablas = $("table").slice(0, 5).map((_, t) => {
+    let filas: string[][] = $(t).find("tr").map((_, tr) => [$(tr).find("th,td").map((_, c) => $(c).text().trim().replace(/\s+/g, " ")).get()]).get();
+    if (f) filas = filas.filter((r, i) => i === 0 || fold(r.join(" ")).includes(f));
+    return [filas.slice(0, 60)];
+  }).get().filter((t: string[][]) => t.length);
   const links = $("a[href]").map((_, a) => ({ texto: $(a).text().trim().replace(/\s+/g, " "), href: new URL($(a).attr("href")!, res.url).toString() })).get()
     .filter((l) => l.texto && !/^(javascript|mailto):/.test(l.href)).slice(0, 30);
   const formularios = $("form").map((_, f) => ({
@@ -196,7 +205,7 @@ export async function execute(userId: string, site: Site, tool: ToolDef, args: R
       const r = await runStep(s, site, st, input);
       if ("omitido" in r) { pasos.push({ paso: `${st.method} ${new URL(st.url).pathname}`, omitido: r.omitido }); continue; }
       if (needsLogin(r) && site.login) { relog = true; break; }
-      pasos.push({ paso: `${st.method} ${new URL(st.url).pathname}`, ...summarize(r) });
+      pasos.push({ paso: `${st.method} ${new URL(st.url).pathname}`, ...summarize(r, input.filtro) });
     }
     return { pasos, relog } as any;
   }, (r: any) => r.relog);

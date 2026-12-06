@@ -13,7 +13,7 @@ export type Form = {
   page: string; page_title?: string; method: string; action: string; submits: string[];
   fields: { name: string; type: string; label?: string }[]; hidden_fields: string[];
 };
-export type Param = { name: string; where: "path" | "query" | "body" | "page"; description: string; required: boolean; example?: unknown };
+export type Param = { name: string; where: "path" | "query" | "body" | "page" | "filter"; description: string; required: boolean; example?: unknown };
 export type ToolDef = {
   name: string; title: string; description: string; site: string; origin: string;
   effect: "read" | "write"; verb: string; usoPct?: number;
@@ -95,13 +95,24 @@ export function loadCatalog(dir: string): Site[] {
         const deps = new Set(st.depends_on.map((d) => d.field));
         for (const p of stepParams(st, deps)) if (!params.has(p.name)) params.set(p.name, p);
       }
+      // Anotaciones opcionales del mapping (reverse engineering revisado): descripción, parámetros y filtro de filas.
+      const notas: Record<string, { descripcion?: string; requerido?: boolean; ejemplo?: string }> = a.parametros || {};
+      for (const [k, n] of Object.entries(notas)) {
+        const p = params.get(k);
+        if (!p) continue;
+        if (n.descripcion) p.description = n.descripcion;
+        if (n.requerido != null) p.required = n.requerido;
+        if (n.ejemplo) p.example = n.ejemplo;
+      }
+      if (a.filtro) params.set("filtro", { name: "filtro", where: "filter", required: false,
+        description: typeof a.filtro === "string" ? a.filtro : "Texto para dejar solo las filas que lo contienen (sin distinguir mayúsculas ni tildes)" });
       const verb = a.verbo || biz[biz.length - 1].verb;
       const effect = ["create", "update", "delete"].includes(verb) ? "write" : "read";
       const pasosTxt = biz.map((s) => `${s.method} ${new URL(s.url).pathname}`).join(" → ");
       tools.push({
-        name: slug(name), title: name.replace(/^intención:\s*/, ""), site: m.site, origin, effect, verb, usoPct: a.uso_pct,
+        name: a.tool ? slug(a.tool) : slug(name), title: name.replace(/^intención:\s*/, ""), site: m.site, origin, effect, verb, usoPct: a.uso_pct,
         kind: "action", steps: biz, params: [...params.values()],
-        description: `${name.replace(/^intención:\s*/, "")} en ${m.site} (acción mapeada del portal legacy; verbo ${verb}; uso ${a.uso_pct ?? "?"}%). ` +
+        description: a.descripcion ? `${a.descripcion} (sitio ${m.site}; pasos HTTP: ${pasosTxt}).` : `${name.replace(/^intención:\s*/, "")} en ${m.site} (acción mapeada del portal legacy; verbo ${verb}; uso ${a.uso_pct ?? "?"}%). ` +
           `Pasos HTTP: ${pasosTxt}. Cada paso GET con parámetros corre solo si le pasas alguno de sus parámetros. ` +
           `Devuelve el contenido útil de cada respuesta (JSON, tablas, texto y links).`,
       });
