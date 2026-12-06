@@ -42,10 +42,11 @@ const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
     if (plan.login) {
       const lg = plan.login;
       await page.goto(lg.page, { waitUntil: 'domcontentloaded' }); await settle();
-      // a redirect may land on another site: never give it the credentials (an http -> https upgrade keeps the host)
+      // a redirect may land on another site: credentials only go to the mapped origins, or to their https upgrade
       const at = new URL(page.url());
-      const hosts = [plan.origin, lg.page].filter(Boolean).map(u => new URL(u).hostname);
-      if (!hosts.includes(at.hostname)) throw new Error(`login page redirected to ${at.origin}, not the mapped site; credentials not sent`);
+      const okOrigin = [plan.origin, lg.page].filter(Boolean).map(u => new URL(u))
+        .some(u => u.origin === at.origin || (at.protocol === 'https:' && at.port === '' && u.hostname === at.hostname));
+      if (!okOrigin) throw new Error(`login page redirected to ${at.origin}, not the mapped site; credentials not sent`);
       const pwd = lg.pass_field ? await find(lg.pass_field) : page.locator('input[type=password]').first();
       if (pwd && await pwd.count()) {
         const form = pwd.locator('xpath=ancestor::form[1]');
