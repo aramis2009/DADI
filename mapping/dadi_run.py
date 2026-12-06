@@ -49,13 +49,64 @@ def sites_dirs():
     return out
 
 
+# replay.json files installed before the mapping moved to English keep the Spanish keys: rename them on load.
+_OLD_KEYS = {"operaciones": "operations", "pasos": "steps", "formulario": "form", "campos": "fields", "campo": "field",
+             "tipo": "kind", "donde": "location", "muestra": "sample", "valores": "values", "opciones": "options",
+             "pagina": "page", "titulo": "title", "posicion": "position", "accion": "action", "sin_verificar": "unverified",
+             "desde": "source", "requerido": "required", "verbo": "verb", "uso_pct": "usage_pct", "evidencia": "evidence",
+             "prefijo": "prefix"}
+_OLD_KINDS = {"usuario": "user", "secreto": "secret", "boton": "button", "constante": "constant", "parametro": "parameter",
+              "dependencia": "dependency", "sesion": "session", "estado_pagina": "page_state"}
+
+
+def _renamed(d):
+    return {_OLD_KEYS.get(k, k): v for k, v in d.items()} if isinstance(d, dict) else d
+
+
+def _upgrade_fields(fields):
+    out = {}
+    for key, f in (fields or {}).items():
+        f = _renamed(f)
+        if isinstance(f, dict) and f.get("kind") in _OLD_KINDS:
+            f["kind"] = _OLD_KINDS[f["kind"]]
+        out[key] = f
+    return out
+
+
+def upgrade_replay(replay):
+    replay = _renamed(replay)
+    ops = {}
+    for name, op in (replay.get("operations") or {}).items():
+        op = _renamed(op)
+        op["inputs"] = {k: _renamed(v) for k, v in (op.get("inputs") or {}).items()}
+        steps = []
+        for st in op.get("steps") or []:
+            st = _renamed(st)
+            if "fields" in st:
+                st["fields"] = _upgrade_fields(st["fields"])
+            steps.append(st)
+        if "steps" in op:
+            op["steps"] = steps
+        if isinstance(op.get("form"), dict):
+            op["form"] = _renamed(op["form"])
+            if "fields" in op["form"]:
+                op["form"]["fields"] = _upgrade_fields(op["form"]["fields"])
+        ops[name] = op
+    replay["operations"] = ops
+    if isinstance(replay.get("login"), dict):
+        replay["login"] = _renamed(replay["login"])
+        if "fields" in replay["login"]:
+            replay["login"]["fields"] = _upgrade_fields(replay["login"]["fields"])
+    return replay
+
+
 def find_replay(site, path=None):
     if path:
-        return json.load(open(path, encoding="utf-8")), os.path.dirname(os.path.abspath(path))
+        return upgrade_replay(json.load(open(path, encoding="utf-8"))), os.path.dirname(os.path.abspath(path))
     for d in sites_dirs():
         p = os.path.join(d, site, "replay.json")
         if os.path.exists(p):
-            return json.load(open(p, encoding="utf-8")), os.path.dirname(p)
+            return upgrade_replay(json.load(open(p, encoding="utf-8"))), os.path.dirname(p)
     raise Failure(f"replay.json for site {site} not found. Run `dadi-run install <run_dir>` or pass --replay.")
 
 
@@ -203,6 +254,7 @@ class Runner:
     def __init__(self, replay, user, pwd, state_dir=None):
         self.replay, self.user, self.pwd = replay, user, pwd
         self.s = Sesion(replay, state_dir, user)
+        self.committed = False   # a write step (not GET/HEAD) already got a non-error answer
 
     # --- login
     def login(self, force=False):
@@ -333,10 +385,10 @@ class Runner:
         self.login()
         results = []
         for i, st in enumerate(op["steps"]):
-            res = self.step(i, st, tgt, given, by_sample)
+            res = self.tracked_step(i, st, tgt, given, by_sample)
             if res is not None and U.is_login_page(res["text"]) and self.replay.get("login"):
                 self.login(force=True)   # the session expired: log in again and repeat the step
-                res = self.step(i, st, tgt, given, by_sample)
+                res = self.tracked_step(i, st, tgt, given, by_sample)
             if res is None:
                 continue
             if res["status"] >= 400:
@@ -348,6 +400,16 @@ class Runner:
         if not results:
             return {"status": 200, "url": self.s.origin, "mime": "", "text": "", "headers": [], "raw": b""}
         return results[-1]
+
+    def tracked_step(self, i, st, tgt, given, by_sample):
+        """step(), noting whether the site accepted a write: its first answer, before any redirect, was not an error.
+        The final status can still fail (e.g. the confirmation page after the redirect) once the write is saved."""
+        n = len(self.s.trace)
+        try:
+            return self.step(i, st, tgt, given, by_sample)
+        finally:
+            if any(t["step"].split(" ")[0] not in ("GET", "HEAD") and t["status"] < 400 for t in self.s.trace[n:]):
+                self.committed = True
 
     def step(self, i, st, tgt, given, by_sample):
         page_url = st.get("page")
@@ -542,6 +604,9 @@ def run_op(replay, opname, given, user, pwd, sdir, force_browser=None):
     opname = resolve_op(replay, opname)
     op = replay["operations"][opname]
     force_browser = os.environ.get("DADI_FORCE_BROWSER") == "1" if force_browser is None else force_browser
+    unknown = [k for k, v in (given or {}).items() if v is not None and k not in op["inputs"]]
+    if unknown:   # never fall back to the browser: it would ignore these inputs and submit the recorded values
+        raise Failure(f"Unknown inputs for {opname}: {unknown}. Accepted: {list(op['inputs'])}")
     r = Runner(replay, user, pwd, sdir)
     if not force_browser:
         try:
@@ -553,6 +618,8 @@ def run_op(replay, opname, given, user, pwd, sdir, force_browser=None):
             err = str(ex)
             if not op.get("steps"):
                 raise
+            if r.committed:   # a write step already went through: replaying in the browser would send it twice
+                raise Failure(f"{err} (a write step was already sent; not repeating the operation in the browser)") from ex
     else:
         err = "forced by DADI_FORCE_BROWSER"
     res = run_browser(replay, op, given, user, pwd)
@@ -568,7 +635,7 @@ def cmd_list(a):
             for s in sorted(os.listdir(d)):
                 p = os.path.join(d, s, "replay.json")
                 if os.path.exists(p) and (not a.site or a.site == s):
-                    found[s] = json.load(open(p, encoding="utf-8"))
+                    found[s] = upgrade_replay(json.load(open(p, encoding="utf-8")))
     out = {s: {"origin": r.get("origin"), "credential": r.get("credentialEnv"),
                "operations": {k: {"name": o.get("action"), "effect": o.get("effect"), "inputs": list(o["inputs"]),
                                   "usage_pct": o.get("usage_pct")}
