@@ -1,0 +1,14 @@
+{
+  "site_id": "sgt",
+  "origin": "descripción de la tarea entregada por Ignacio (tarea_operador.md); las páginas visitadas salen del HAR",
+  "pages": [
+    {
+      "path": "tarea_operador.md",
+      "text": "# Trabajo real: operador(a) de digitación de guías de despacho\n\n**Empresa**: transportista de carga terrestre (sucursal Santiago).\n**Sistema**: portal interno \"SGT\" en ASP.NET WebForms (IIS 8.5, .NET 4.0), sin API. Todo es `POST` a la misma `.aspx` con `__VIEWSTATE`, `__EVENTTARGET` y `__EVENTVALIDATION`; algunos combos usan UpdatePanel (`X-MicrosoftAjax: Delta=true`) y hay un par de servicios `.asmx`/`.ashx` que devuelven JSON.\n\n**Lo que hace en una jornada** (lo que el equipo sabe de antemano, sin mirar la red):\n1. Inicia sesión.\n2. Recibe por correo una Orden de Transporte (OT) y la busca por número.\n3. Abre el detalle de la OT (origen, destino, bultos, peso, RUT del cliente).\n4. Crea una guía de despacho desde la OT: busca el cliente por RUT, elige región y comuna de destino, consulta la tarifa.\n5. Agrega los ítems de carga (descripción, bultos, peso), corrige uno y borra otro mal ingresado.\n6. Adjunta la orden de compra escaneada (PDF).\n7. Guarda la guía (el sistema asigna un folio) y la imprime en PDF.\n8. Cuando el camión retira, cambia el estado de la guía a \"En tránsito\".\n9. Anula una guía del día anterior que tenía mal el RUT del destinatario (con motivo).\n10. Exporta a Excel las guías del día para el supervisor.\n11. Cierra sesión.\n\n**Acciones de negocio** (lista para `--actions` / preguntas `choice` de Jev):\niniciar sesión, buscar orden de transporte, ver detalle de orden de transporte, buscar cliente por RUT, consultar tarifa, agregar ítem a la guía, editar ítem de la guía, eliminar ítem de la guía, adjuntar documento, crear guía de despacho, imprimir guía, cambiar estado de guía, buscar guía, ver detalle de guía, anular guía, exportar reporte de guías, cerrar sesión\n"
+    },
+    {
+      "path": "(páginas visitadas en el HAR)",
+      "text": "/SGT/Login.aspx, /SGT/Inicio.aspx, /SGT/OT/BuscarOT.aspx, /SGT/OT/DetalleOT.aspx, /SGT/Guias/NuevaGuia.aspx, /SGT/Guias/DetalleGuia.aspx, /SGT/Guias/BuscarGuia.aspx, /SGT/Reportes/ReporteGuias.aspx, /SGT/Logout.aspx"
+    }
+  ]
+}

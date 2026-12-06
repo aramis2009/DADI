@@ -1,0 +1,402 @@
+{
+  "site_id": "sgt",
+  "origin": "catálogo derivado de un HAR; sin valores, cookies ni cabeceras; cargas de página fusionadas con su acción",
+  "tools": [
+    {
+      "name": "get_js",
+      "description": "GET www.googletagmanager.com/gtag/js; campos query: id; respuesta 200 application/javascript",
+      "simulation": {
+        "fails": false
+      },
+      "method": "GET",
+      "path": "www.googletagmanager.com/gtag/js",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_collect",
+      "description": "POST region1.google-analytics.com/g/collect; respuesta 204 text/plain",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "region1.google-analytics.com/g/collect",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 7
+    },
+    {
+      "name": "post_login",
+      "description": "Abre intranet.transportes-ejemplo.cl/SGT/Login.aspx y ejecuta la acción. POST intranet.transportes-ejemplo.cl/SGT/Login.aspx; campos form: (campos de acceso omitidos); respuesta 302 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Login.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1,
+      "merged_from": [
+        "get_login"
+      ]
+    },
+    {
+      "name": "get_inicio",
+      "description": "GET intranet.transportes-ejemplo.cl/SGT/Inicio.aspx; respuesta 200 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "GET",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Inicio.aspx",
+      "ajax": false,
+      "page_load": true,
+      "observed_calls": 1
+    },
+    {
+      "name": "get_avisos",
+      "description": "GET intranet.transportes-ejemplo.cl/SGT/Handlers/Avisos.ashx; campos query: sucursal; respuesta 200 application/json; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "GET",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Handlers/Avisos.ashx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_inicio_tmrmensajes",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Inicio.aspx; control 'mensajes'; postback parcial UpdatePanel; respuesta 200 text/plain; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Inicio.aspx",
+      "ajax": true,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_buscarot_ddlsucursal",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/OT/BuscarOT.aspx; control 'sucursal'; postback parcial UpdatePanel; campos form: ddlSucursal; respuesta 200 text/plain; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/OT/BuscarOT.aspx",
+      "ajax": true,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_buscarot_btnbuscar",
+      "description": "Abre intranet.transportes-ejemplo.cl/SGT/OT/BuscarOT.aspx y ejecuta la acción. POST intranet.transportes-ejemplo.cl/SGT/OT/BuscarOT.aspx; control 'buscar'; campos form: txtNumeroOT, ddlSucursal, btnBuscar; respuesta 200 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/OT/BuscarOT.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1,
+      "merged_from": [
+        "get_buscarot"
+      ]
+    },
+    {
+      "name": "get_detalleot",
+      "description": "GET intranet.transportes-ejemplo.cl/SGT/OT/DetalleOT.aspx; campos query: id; respuesta 200 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "GET",
+      "path": "intranet.transportes-ejemplo.cl/SGT/OT/DetalleOT.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "get_keepalive",
+      "description": "GET intranet.transportes-ejemplo.cl/SGT/KeepAlive.ashx; campos query: _; respuesta 200 text/plain",
+      "simulation": {
+        "fails": false
+      },
+      "method": "GET",
+      "path": "intranet.transportes-ejemplo.cl/SGT/KeepAlive.ashx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 4
+    },
+    {
+      "name": "get_nuevaguia",
+      "description": "GET intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx; campos query: ot; respuesta 200 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "GET",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_buscarporrut",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Servicios/Clientes.asmx/BuscarPorRut; campos json: rut; respuesta 200 application/json; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Servicios/Clientes.asmx/BuscarPorRut",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_nuevaguia_ddlregion",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx; control 'region'; postback parcial UpdatePanel; campos form: ddlRegion; respuesta 200 text/plain; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx",
+      "ajax": true,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_nuevaguia_ddlcomuna",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx; control 'comuna'; postback parcial UpdatePanel; campos form: ddlComuna; respuesta 200 text/plain; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx",
+      "ajax": true,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "get_tarifas",
+      "description": "GET intranet.transportes-ejemplo.cl/SGT/Handlers/Tarifas.ashx; campos query: destino, origen, peso; respuesta 200 application/json",
+      "simulation": {
+        "fails": false
+      },
+      "method": "GET",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Handlers/Tarifas.ashx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_nuevaguia_tmrmensajes",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx; control 'mensajes'; postback parcial UpdatePanel; respuesta 200 text/plain; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx",
+      "ajax": true,
+      "page_load": false,
+      "observed_calls": 2
+    },
+    {
+      "name": "post_nuevaguia_btnagregaritem",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx; control 'agregar item'; campos form: txtRutCliente, ddlRegion, ddlComuna, txtDescripcionItem, txtBultos, txtPesoKg, btnAgregarItem; respuesta 200 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 3
+    },
+    {
+      "name": "post_nuevaguia_gvitems_edit",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx; control 'items' acción 'Edit'; respuesta 200 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_nuevaguia_lnkactualizar",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx; control 'actualizar'; campos form: txtBultosEdit, txtPesoEdit; respuesta 200 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_nuevaguia_gvitems_delete",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx; control 'items' acción 'Delete'; respuesta 200 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_nuevaguia",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx; campos multipart: fuAdjunto; respuesta 200 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_nuevaguia_btnguardar",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx; control 'guardar'; campos form: txtRutCliente, ddlRegion, ddlComuna, txtObservaciones, chkSeguro, btnGuardar; respuesta 302 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "get_detalleguia",
+      "description": "GET intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx; campos query: folio, msg; respuesta 200 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "GET",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 2
+    },
+    {
+      "name": "get_guiapdf",
+      "description": "GET intranet.transportes-ejemplo.cl/SGT/Reportes/GuiaPDF.ashx; campos query: folio; respuesta 200 application/pdf",
+      "simulation": {
+        "fails": false
+      },
+      "method": "GET",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Reportes/GuiaPDF.ashx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_detalleguia_btncambiarestado",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx; control 'cambiar estado'; campos form: ddlEstado, txtComentarioEstado, btnCambiarEstado; respuesta 200 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_detalleguia_tmrmensajes",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx; control 'mensajes'; postback parcial UpdatePanel; respuesta 200 text/plain; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx",
+      "ajax": true,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_buscarguia_btnbuscar",
+      "description": "Abre intranet.transportes-ejemplo.cl/SGT/Guias/BuscarGuia.aspx y ejecuta la acción. POST intranet.transportes-ejemplo.cl/SGT/Guias/BuscarGuia.aspx; control 'buscar'; campos form: txtFolio, btnBuscar; respuesta 200 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/BuscarGuia.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1,
+      "merged_from": [
+        "get_buscarguia"
+      ]
+    },
+    {
+      "name": "post_detalleguia_btnanular",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx; control 'anular'; postback parcial UpdatePanel; respuesta 200 text/plain; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx",
+      "ajax": true,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_detalleguia_btnconfirmaranulacion",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx; control 'confirmar anulacion'; campos form: txtMotivo, btnConfirmarAnulacion; respuesta 200 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "post_reporteguias_btnexportar",
+      "description": "Abre intranet.transportes-ejemplo.cl/SGT/Reportes/ReporteGuias.aspx y ejecuta la acción. POST intranet.transportes-ejemplo.cl/SGT/Reportes/ReporteGuias.aspx; control 'exportar'; campos form: txtDesde, txtHasta, ddlSucursal, btnExportar; respuesta 200 application/vnd.ms-excel",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Reportes/ReporteGuias.aspx",
+      "ajax": false,
+      "page_load": false,
+      "observed_calls": 1,
+      "merged_from": [
+        "get_reporteguias"
+      ]
+    },
+    {
+      "name": "post_reporteguias_tmrmensajes",
+      "description": "POST intranet.transportes-ejemplo.cl/SGT/Reportes/ReporteGuias.aspx; control 'mensajes'; postback parcial UpdatePanel; respuesta 200 text/plain; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "POST",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Reportes/ReporteGuias.aspx",
+      "ajax": true,
+      "page_load": false,
+      "observed_calls": 1
+    },
+    {
+      "name": "get_logout",
+      "description": "GET intranet.transportes-ejemplo.cl/SGT/Logout.aspx; respuesta 302 text/html; charset=utf-8",
+      "simulation": {
+        "fails": false
+      },
+      "method": "GET",
+      "path": "intranet.transportes-ejemplo.cl/SGT/Logout.aspx",
+      "ajax": false,
+      "page_load": true,
+      "observed_calls": 1
+    }
+  ]
+}

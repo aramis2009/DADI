@@ -1,0 +1,96 @@
+{
+  "site_id": "portal-tramites-demo",
+  "site_type": "portal de trámites municipales",
+  "roles": [
+    {
+      "id": "vecino",
+      "description": "Persona que solicita y paga trámites"
+    },
+    {
+      "id": "funcionario",
+      "description": "Persona que revisa y resuelve solicitudes"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "consultar_requisitos",
+      "role": "vecino",
+      "importance": "alta",
+      "goal": "Saber qué pide un trámite",
+      "expected_steps": [
+        {
+          "intent": "listar los tramites disponibles",
+          "expected_tool": "listar_tramites"
+        },
+        {
+          "intent": "ver requisitos del tramite elegido",
+          "expected_tool": "ver_requisitos"
+        }
+      ]
+    },
+    {
+      "id": "solicitar_permiso",
+      "role": "vecino",
+      "importance": "alta",
+      "goal": "Iniciar y enviar una solicitud",
+      "expected_steps": [
+        {
+          "intent": "iniciar solicitud de permiso",
+          "expected_tool": "crear_solicitud"
+        },
+        {
+          "intent": "adjuntar documento requerido",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "enviar solicitud completa",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "seguir_solicitud",
+      "role": "vecino",
+      "importance": "media",
+      "goal": "Conocer el estado de una solicitud",
+      "expected_steps": [
+        {
+          "intent": "consultar estado con folio",
+          "expected_tool": "consultar_estado"
+        }
+      ]
+    },
+    {
+      "id": "pagar_aprobada",
+      "role": "vecino",
+      "importance": "alta",
+      "goal": "Pagar una solicitud aprobada y guardar comprobante",
+      "expected_steps": [
+        {
+          "intent": "pagar derechos de la solicitud",
+          "expected_tool": "pagar_derechos"
+        },
+        {
+          "intent": "descargar comprobante del pago",
+          "expected_tool": "descargar_comprobante"
+        }
+      ]
+    },
+    {
+      "id": "revisar_pendientes",
+      "role": "funcionario",
+      "importance": "alta",
+      "goal": "Resolver solicitudes pendientes",
+      "expected_steps": [
+        {
+          "intent": "listar solicitudes pendientes de revision",
+          "expected_tool": "listar_pendientes"
+        },
+        {
+          "intent": "aprobar solicitud con observaciones",
+          "expected_tool": "resolver_solicitud"
+        }
+      ]
+    }
+  ]
+}

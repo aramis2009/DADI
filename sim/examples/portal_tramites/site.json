@@ -1,0 +1,30 @@
+{
+  "site_id": "portal-tramites-demo",
+  "origin": "contenido ficticio creado para el piloto",
+  "pages": [
+    {
+      "path": "/",
+      "text": "Portal de trámites municipales. Consulte requisitos, solicite permisos, pague derechos y revise el estado de su solicitud."
+    },
+    {
+      "path": "/tramites",
+      "text": "Listado de trámites: permiso de circulación, patente comercial y certificado de residencia. Cada trámite muestra sus requisitos."
+    },
+    {
+      "path": "/solicitud",
+      "text": "Formulario para iniciar solicitud, adjuntar documentos y enviarla."
+    },
+    {
+      "path": "/estado",
+      "text": "Seguimiento de solicitud con número de folio."
+    },
+    {
+      "path": "/pago",
+      "text": "Pago de derechos de una solicitud aprobada y descarga de comprobante."
+    },
+    {
+      "path": "/funcionario",
+      "text": "Bandeja de funcionarios: revisar solicitudes pendientes, aprobar o rechazar con observaciones."
+    }
+  ]
+}

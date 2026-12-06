@@ -1,0 +1,104 @@
+{
+  "site_id": "portal-tramites-demo",
+  "site_type": "Portal de trámites municipales (gobierno digital) para consultar requisitos, iniciar solicitudes, pagar derechos y hacer seguimiento, con una bandeja interna de revisión para funcionarios",
+  "roles": [
+    {
+      "id": "ciudadano",
+      "description": "Vecino o solicitante que consulta trámites y requisitos, inicia y envía solicitudes con documentos, sigue su estado por folio, paga derechos de solicitudes aprobadas y descarga el comprobante."
+    },
+    {
+      "id": "funcionario",
+      "description": "Funcionario municipal que revisa en su bandeja las solicitudes pendientes y las aprueba o rechaza con observaciones."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "consultar_requisitos_tramite",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Conocer los trámites disponibles (permiso de circulación, patente comercial, certificado de residencia) y los requisitos del trámite que le interesa.",
+      "expected_steps": [
+        {
+          "intent": "Ver el listado de trámites disponibles en el portal",
+          "expected_tool": "listar_tramites"
+        },
+        {
+          "intent": "Revisar los requisitos del trámite elegido",
+          "expected_tool": "ver_requisitos"
+        }
+      ]
+    },
+    {
+      "id": "iniciar_y_enviar_solicitud",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Iniciar la solicitud de un trámite, adjuntar los documentos requeridos y enviarla para revisión.",
+      "expected_steps": [
+        {
+          "intent": "Confirmar los requisitos del trámite antes de iniciar la solicitud",
+          "expected_tool": "ver_requisitos"
+        },
+        {
+          "intent": "Iniciar una nueva solicitud para el trámite elegido",
+          "expected_tool": "crear_solicitud"
+        },
+        {
+          "intent": "Adjuntar los documentos exigidos a la solicitud",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "Enviar la solicitud completa",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "seguimiento_solicitud_folio",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Conocer el estado actual de una solicitud enviada usando su número de folio.",
+      "expected_steps": [
+        {
+          "intent": "Ingresar el número de folio y consultar el estado de la solicitud",
+          "expected_tool": "consultar_estado"
+        }
+      ]
+    },
+    {
+      "id": "pagar_derechos_y_comprobante",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Pagar los derechos de una solicitud aprobada y obtener el comprobante de pago.",
+      "expected_steps": [
+        {
+          "intent": "Verificar por folio que la solicitud esté aprobada",
+          "expected_tool": "consultar_estado"
+        },
+        {
+          "intent": "Pagar los derechos asociados a la solicitud aprobada",
+          "expected_tool": "pagar_derechos"
+        },
+        {
+          "intent": "Descargar el comprobante del pago realizado",
+          "expected_tool": "descargar_comprobante"
+        }
+      ]
+    },
+    {
+      "id": "revisar_y_resolver_solicitudes",
+      "role": "funcionario",
+      "importance": "alta",
+      "goal": "Revisar las solicitudes pendientes y aprobarlas o rechazarlas con observaciones.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la bandeja y ver las solicitudes pendientes de revisión",
+          "expected_tool": "listar_pendientes"
+        },
+        {
+          "intent": "Aprobar o rechazar una solicitud registrando observaciones",
+          "expected_tool": "resolver_solicitud"
+        }
+      ]
+    }
+  ]
+}

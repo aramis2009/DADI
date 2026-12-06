@@ -1,0 +1,120 @@
+{
+  "site_id": "portal-tramites-demo",
+  "origin": "catálogo declarado ficticio, no capturado de un sitio real",
+  "tools": [
+    {
+      "name": "listar_tramites",
+      "description": "Listar trámites disponibles",
+      "keywords": [
+        "listar",
+        "tramites",
+        "disponibles"
+      ]
+    },
+    {
+      "name": "ver_requisitos",
+      "description": "Ver requisitos de un trámite",
+      "keywords": [
+        "ver",
+        "requisitos",
+        "tramite"
+      ]
+    },
+    {
+      "name": "crear_solicitud",
+      "description": "Iniciar solicitud de un trámite",
+      "keywords": [
+        "iniciar",
+        "crear",
+        "solicitud"
+      ]
+    },
+    {
+      "name": "adjuntar_documento",
+      "description": "Adjuntar documento a una solicitud",
+      "keywords": [
+        "adjuntar",
+        "documento",
+        "archivo"
+      ]
+    },
+    {
+      "name": "enviar_solicitud",
+      "description": "Enviar solicitud completa",
+      "keywords": [
+        "enviar",
+        "solicitud",
+        "completa"
+      ]
+    },
+    {
+      "name": "consultar_estado",
+      "description": "Consultar estado de solicitud por folio",
+      "keywords": [
+        "consultar",
+        "estado",
+        "folio"
+      ]
+    },
+    {
+      "name": "pagar_derechos",
+      "description": "Pagar derechos de solicitud aprobada",
+      "keywords": [
+        "pagar",
+        "derechos",
+        "pago"
+      ],
+      "simulation": {
+        "fails": true,
+        "error": "pasarela simulada no disponible"
+      }
+    },
+    {
+      "name": "descargar_comprobante",
+      "description": "Descargar comprobante de pago",
+      "keywords": [
+        "descargar",
+        "comprobante",
+        "pago"
+      ]
+    },
+    {
+      "name": "listar_pendientes",
+      "description": "Listar solicitudes pendientes de revisión",
+      "keywords": [
+        "listar",
+        "pendientes",
+        "revision",
+        "bandeja"
+      ]
+    },
+    {
+      "name": "resolver_solicitud",
+      "description": "Aprobar o rechazar solicitud con observaciones",
+      "keywords": [
+        "aprobar",
+        "rechazar",
+        "resolver",
+        "observaciones"
+      ]
+    },
+    {
+      "name": "exportar_historial_csv",
+      "description": "Exportar historial completo en CSV",
+      "keywords": [
+        "exportar",
+        "historial",
+        "csv"
+      ]
+    },
+    {
+      "name": "cambiar_idioma",
+      "description": "Cambiar idioma de la interfaz",
+      "keywords": [
+        "cambiar",
+        "idioma",
+        "interfaz"
+      ]
+    }
+  ]
+}

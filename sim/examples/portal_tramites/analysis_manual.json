@@ -1,0 +1,488 @@
+{
+  "site_id": "portal-tramites-demo",
+  "site_type": "portal de trámites municipales",
+  "roles": [
+    {
+      "id": "ciudadano",
+      "description": "Vecino que hace trámites"
+    },
+    {
+      "id": "funcionario",
+      "description": "Revisa y resuelve solicitudes"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "req_circulacion",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Saber qué se necesita para el permiso de circulación",
+      "expected_steps": [
+        {
+          "intent": "ver los trámites que ofrece el portal",
+          "expected_tool": "listar_tramites"
+        },
+        {
+          "intent": "revisar los requisitos del permiso de circulación",
+          "expected_tool": "ver_requisitos"
+        }
+      ]
+    },
+    {
+      "id": "solicitar_circulacion",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Presentar una solicitud de permiso de circulación",
+      "expected_steps": [
+        {
+          "intent": "iniciar la solicitud de permiso de circulación",
+          "expected_tool": "crear_solicitud"
+        },
+        {
+          "intent": "subir los documentos pedidos",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "enviar la solicitud",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "pagar_circulacion",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Pagar el permiso de circulación aprobado y guardar el comprobante",
+      "expected_steps": [
+        {
+          "intent": "confirmar con el folio que la solicitud fue aprobada",
+          "expected_tool": "consultar_estado"
+        },
+        {
+          "intent": "pagar los derechos",
+          "expected_tool": "pagar_derechos"
+        },
+        {
+          "intent": "descargar el comprobante de pago",
+          "expected_tool": "descargar_comprobante"
+        }
+      ]
+    },
+    {
+      "id": "req_patente",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Saber qué se necesita para el patente comercial",
+      "expected_steps": [
+        {
+          "intent": "ver los trámites que ofrece el portal",
+          "expected_tool": "listar_tramites"
+        },
+        {
+          "intent": "revisar los requisitos del patente comercial",
+          "expected_tool": "ver_requisitos"
+        }
+      ]
+    },
+    {
+      "id": "solicitar_patente",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Presentar una solicitud de patente comercial",
+      "expected_steps": [
+        {
+          "intent": "iniciar la solicitud de patente comercial",
+          "expected_tool": "crear_solicitud"
+        },
+        {
+          "intent": "subir los documentos pedidos",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "enviar la solicitud",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "pagar_patente",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Pagar el patente comercial aprobado y guardar el comprobante",
+      "expected_steps": [
+        {
+          "intent": "confirmar con el folio que la solicitud fue aprobada",
+          "expected_tool": "consultar_estado"
+        },
+        {
+          "intent": "pagar los derechos",
+          "expected_tool": "pagar_derechos"
+        },
+        {
+          "intent": "descargar el comprobante de pago",
+          "expected_tool": "descargar_comprobante"
+        }
+      ]
+    },
+    {
+      "id": "req_residencia",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Saber qué se necesita para el certificado de residencia",
+      "expected_steps": [
+        {
+          "intent": "ver los trámites que ofrece el portal",
+          "expected_tool": "listar_tramites"
+        },
+        {
+          "intent": "revisar los requisitos del certificado de residencia",
+          "expected_tool": "ver_requisitos"
+        }
+      ]
+    },
+    {
+      "id": "solicitar_residencia",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Presentar una solicitud de certificado de residencia",
+      "expected_steps": [
+        {
+          "intent": "iniciar la solicitud de certificado de residencia",
+          "expected_tool": "crear_solicitud"
+        },
+        {
+          "intent": "subir los documentos pedidos",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "enviar la solicitud",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "pagar_residencia",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Pagar el certificado de residencia aprobado y guardar el comprobante",
+      "expected_steps": [
+        {
+          "intent": "confirmar con el folio que la solicitud fue aprobada",
+          "expected_tool": "consultar_estado"
+        },
+        {
+          "intent": "pagar los derechos",
+          "expected_tool": "pagar_derechos"
+        },
+        {
+          "intent": "descargar el comprobante de pago",
+          "expected_tool": "descargar_comprobante"
+        }
+      ]
+    },
+    {
+      "id": "req_coloquial",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Saber qué papeles piden para abrir un negocio",
+      "expected_steps": [
+        {
+          "intent": "qué me piden para sacar la patente del local",
+          "expected_tool": "ver_requisitos"
+        }
+      ]
+    },
+    {
+      "id": "explorar",
+      "role": "ciudadano",
+      "importance": "baja",
+      "goal": "Ver qué se puede hacer en el portal",
+      "expected_steps": [
+        {
+          "intent": "qué trámites hay",
+          "expected_tool": "listar_tramites"
+        }
+      ]
+    },
+    {
+      "id": "comparar_requisitos",
+      "role": "ciudadano",
+      "importance": "baja",
+      "goal": "Comparar requisitos de dos trámites",
+      "expected_steps": [
+        {
+          "intent": "ver requisitos del permiso de circulación",
+          "expected_tool": "ver_requisitos"
+        },
+        {
+          "intent": "ver requisitos de la patente comercial",
+          "expected_tool": "ver_requisitos"
+        }
+      ]
+    },
+    {
+      "id": "requisitos_antes_de_solicitar",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Revisar requisitos y luego pedir el certificado",
+      "expected_steps": [
+        {
+          "intent": "ver requisitos del certificado de residencia",
+          "expected_tool": "ver_requisitos"
+        },
+        {
+          "intent": "comenzar la solicitud",
+          "expected_tool": "crear_solicitud"
+        },
+        {
+          "intent": "cargar el comprobante de domicilio",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "mandar la solicitud",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "varios_documentos",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Adjuntar varios documentos a una patente",
+      "expected_steps": [
+        {
+          "intent": "abrir una solicitud nueva de patente",
+          "expected_tool": "crear_solicitud"
+        },
+        {
+          "intent": "subir el contrato de arriendo",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "subir la cédula",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "enviarla",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "retomar_solicitud",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Terminar una solicitud que dejó a medias",
+      "expected_steps": [
+        {
+          "intent": "agregar el documento que me faltó",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "enviar la solicitud",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "estado_folio",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Saber el estado con el folio",
+      "expected_steps": [
+        {
+          "intent": "consultar el estado del folio 12345",
+          "expected_tool": "consultar_estado"
+        }
+      ]
+    },
+    {
+      "id": "estado_coloquial",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Saber en qué va su trámite",
+      "expected_steps": [
+        {
+          "intent": "en qué va mi trámite",
+          "expected_tool": "consultar_estado"
+        }
+      ]
+    },
+    {
+      "id": "estado_tras_envio",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Enviar y luego confirmar que quedó registrado",
+      "expected_steps": [
+        {
+          "intent": "enviar la solicitud que ya completé",
+          "expected_tool": "enviar_solicitud"
+        },
+        {
+          "intent": "revisar el estado con el folio que me dieron",
+          "expected_tool": "consultar_estado"
+        }
+      ]
+    },
+    {
+      "id": "rechazo_y_reenvio",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Corregir una solicitud rechazada",
+      "expected_steps": [
+        {
+          "intent": "ver por qué rechazaron mi solicitud",
+          "expected_tool": "consultar_estado"
+        },
+        {
+          "intent": "adjuntar el documento corregido",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "volver a enviar",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "solo_comprobante",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Recuperar un comprobante de un pago anterior",
+      "expected_steps": [
+        {
+          "intent": "bajar el comprobante del pago que hice",
+          "expected_tool": "descargar_comprobante"
+        }
+      ]
+    },
+    {
+      "id": "pago_directo",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Pagar sin revisar estado",
+      "expected_steps": [
+        {
+          "intent": "pagar los derechos de mi permiso aprobado",
+          "expected_tool": "pagar_derechos"
+        }
+      ]
+    },
+    {
+      "id": "bandeja",
+      "role": "funcionario",
+      "importance": "alta",
+      "goal": "Ver solicitudes por revisar",
+      "expected_steps": [
+        {
+          "intent": "abrir la bandeja de pendientes",
+          "expected_tool": "listar_pendientes"
+        }
+      ]
+    },
+    {
+      "id": "aprobar",
+      "role": "funcionario",
+      "importance": "alta",
+      "goal": "Aprobar una solicitud completa",
+      "expected_steps": [
+        {
+          "intent": "listar las solicitudes pendientes",
+          "expected_tool": "listar_pendientes"
+        },
+        {
+          "intent": "aprobar la solicitud",
+          "expected_tool": "resolver_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "rechazar_obs",
+      "role": "funcionario",
+      "importance": "alta",
+      "goal": "Rechazar con observaciones",
+      "expected_steps": [
+        {
+          "intent": "ver pendientes",
+          "expected_tool": "listar_pendientes"
+        },
+        {
+          "intent": "rechazar indicando que falta un documento",
+          "expected_tool": "resolver_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "validar_requisitos",
+      "role": "funcionario",
+      "importance": "media",
+      "goal": "Contrastar con requisitos antes de resolver",
+      "expected_steps": [
+        {
+          "intent": "listar pendientes",
+          "expected_tool": "listar_pendientes"
+        },
+        {
+          "intent": "ver los requisitos del trámite",
+          "expected_tool": "ver_requisitos"
+        },
+        {
+          "intent": "aprobar o rechazar según corresponda",
+          "expected_tool": "resolver_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "revisar_estado_como_funcionario",
+      "role": "funcionario",
+      "importance": "baja",
+      "goal": "Ver el estado de un folio puntual",
+      "expected_steps": [
+        {
+          "intent": "consultar el estado del folio que me preguntaron",
+          "expected_tool": "consultar_estado"
+        }
+      ]
+    },
+    {
+      "id": "detalle_solicitud",
+      "role": "funcionario",
+      "importance": "media",
+      "goal": "Revisar documentos de una solicitud",
+      "expected_steps": [
+        {
+          "intent": "listar pendientes",
+          "expected_tool": "listar_pendientes"
+        },
+        {
+          "intent": "abrir los documentos adjuntos de la solicitud",
+          "expected_tool": null
+        }
+      ]
+    },
+    {
+      "id": "agendar_hora",
+      "role": "ciudadano",
+      "importance": "baja",
+      "goal": "Agendar atención presencial",
+      "expected_steps": [
+        {
+          "intent": "agendar una hora en la municipalidad",
+          "expected_tool": null
+        }
+      ]
+    },
+    {
+      "id": "cancelar_solicitud",
+      "role": "ciudadano",
+      "importance": "baja",
+      "goal": "Retirar una solicitud enviada",
+      "expected_steps": [
+        {
+          "intent": "cancelar mi solicitud",
+          "expected_tool": null
+        }
+      ]
+    }
+  ]
+}

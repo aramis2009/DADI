@@ -1,0 +1,316 @@
+{
+  "site_id": "portal-tramites-demo",
+  "site_type": "Portal de trámites municipales en línea para consultar requisitos, solicitar permisos, pagar derechos y hacer seguimiento de solicitudes, con una bandeja interna para que los funcionarios revisen y resuelvan solicitudes",
+  "roles": [
+    {
+      "id": "ciudadano",
+      "description": "Vecino o solicitante. Consulta los trámites y sus requisitos, inicia y envía solicitudes con documentos adjuntos, sigue su estado por número de folio, paga los derechos de solicitudes aprobadas y descarga el comprobante."
+    },
+    {
+      "id": "funcionario",
+      "description": "Funcionario municipal. Usa la bandeja de funcionarios para revisar las solicitudes pendientes y aprobarlas o rechazarlas con observaciones."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "S01-requisitos-patente-comercial",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Conocer los requisitos para obtener una patente comercial.",
+      "expected_steps": [
+        {
+          "intent": "Ver el listado de trámites disponibles para ubicar la patente comercial",
+          "expected_tool": "listar_tramites"
+        },
+        {
+          "intent": "Consultar los requisitos del trámite de patente comercial",
+          "expected_tool": "ver_requisitos"
+        }
+      ]
+    },
+    {
+      "id": "S02-que-necesito-permiso-circulacion",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Variante con otras palabras: '¿Qué tengo que presentar para sacar el permiso de circulación?'",
+      "expected_steps": [
+        {
+          "intent": "Consultar directamente los requisitos del permiso de circulación",
+          "expected_tool": "ver_requisitos"
+        }
+      ]
+    },
+    {
+      "id": "S03-explorar-tramites-disponibles",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Saber qué trámites se pueden realizar en el portal municipal.",
+      "expected_steps": [
+        {
+          "intent": "Obtener el listado de trámites disponibles (permiso de circulación, patente comercial, certificado de residencia)",
+          "expected_tool": "listar_tramites"
+        }
+      ]
+    },
+    {
+      "id": "S04-solicitar-certificado-residencia",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Solicitar un certificado de residencia de principio a fin.",
+      "expected_steps": [
+        {
+          "intent": "Revisar los requisitos del certificado de residencia",
+          "expected_tool": "ver_requisitos"
+        },
+        {
+          "intent": "Iniciar la solicitud del certificado de residencia",
+          "expected_tool": "crear_solicitud"
+        },
+        {
+          "intent": "Adjuntar los documentos exigidos a la solicitud",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "Enviar la solicitud completa y obtener su folio",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "S05-tramitar-patente-varios-documentos",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Variante con otras palabras: 'Quiero sacar la patente para mi negocio y subir todos los papeles que piden'.",
+      "expected_steps": [
+        {
+          "intent": "Iniciar la solicitud de patente comercial",
+          "expected_tool": "crear_solicitud"
+        },
+        {
+          "intent": "Adjuntar el primer documento requerido",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "Adjuntar el resto de los documentos requeridos",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "Enviar la solicitud una vez completa",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "S06-completar-solicitud-iniciada",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Agregar un documento que faltaba a una solicitud ya iniciada y luego enviarla.",
+      "expected_steps": [
+        {
+          "intent": "Adjuntar el documento faltante a la solicitud iniciada",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "Enviar la solicitud completa",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "S07-consultar-estado-por-folio",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Consultar el estado de una solicitud con su número de folio.",
+      "expected_steps": [
+        {
+          "intent": "Ingresar el número de folio y consultar el estado de la solicitud",
+          "expected_tool": "consultar_estado"
+        }
+      ]
+    },
+    {
+      "id": "S08-en-que-va-mi-tramite",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Variante con otras palabras: '¿En qué va mi trámite? Tengo el folio que me dieron al enviarlo'.",
+      "expected_steps": [
+        {
+          "intent": "Hacer el seguimiento de la solicitud usando el folio",
+          "expected_tool": "consultar_estado"
+        }
+      ]
+    },
+    {
+      "id": "S09-verificar-aprobacion-antes-de-pagar",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Confirmar si la solicitud ya fue aprobada para saber si se pueden pagar los derechos.",
+      "expected_steps": [
+        {
+          "intent": "Consultar el estado de la solicitud por folio y verificar si está aprobada",
+          "expected_tool": "consultar_estado"
+        }
+      ]
+    },
+    {
+      "id": "S10-pagar-derechos-y-comprobante",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Pagar los derechos de una solicitud aprobada y obtener el comprobante. En el catálogo la pasarela de pago simulada falla, por lo que el pago puede no completarse.",
+      "expected_steps": [
+        {
+          "intent": "Verificar que la solicitud está aprobada",
+          "expected_tool": "consultar_estado"
+        },
+        {
+          "intent": "Pagar los derechos de la solicitud aprobada",
+          "expected_tool": "pagar_derechos"
+        },
+        {
+          "intent": "Descargar el comprobante del pago",
+          "expected_tool": "descargar_comprobante"
+        }
+      ]
+    },
+    {
+      "id": "S11-pagar-permiso-aprobado",
+      "role": "ciudadano",
+      "importance": "alta",
+      "goal": "Variante con otras palabras: 'Me aprobaron el permiso de circulación, ¿cómo lo pago?'",
+      "expected_steps": [
+        {
+          "intent": "Pagar los derechos asociados a la solicitud aprobada",
+          "expected_tool": "pagar_derechos"
+        }
+      ]
+    },
+    {
+      "id": "S12-descargar-comprobante-pago",
+      "role": "ciudadano",
+      "importance": "media",
+      "goal": "Descargar el comprobante de un pago de derechos ya realizado.",
+      "expected_steps": [
+        {
+          "intent": "Descargar el comprobante de pago de la solicitud",
+          "expected_tool": "descargar_comprobante"
+        }
+      ]
+    },
+    {
+      "id": "S13-necesito-respaldo-de-lo-pagado",
+      "role": "ciudadano",
+      "importance": "baja",
+      "goal": "Variante con otras palabras: 'Necesito el respaldo de lo que pagué por la patente'.",
+      "expected_steps": [
+        {
+          "intent": "Obtener el comprobante del pago de derechos realizado",
+          "expected_tool": "descargar_comprobante"
+        }
+      ]
+    },
+    {
+      "id": "S14-comparar-requisitos-tramites",
+      "role": "ciudadano",
+      "importance": "baja",
+      "goal": "Comparar los requisitos de dos trámites, por ejemplo el certificado de residencia y la patente comercial.",
+      "expected_steps": [
+        {
+          "intent": "Consultar los requisitos del certificado de residencia",
+          "expected_tool": "ver_requisitos"
+        },
+        {
+          "intent": "Consultar los requisitos de la patente comercial",
+          "expected_tool": "ver_requisitos"
+        }
+      ]
+    },
+    {
+      "id": "S15-conocer-servicios-del-portal",
+      "role": "ciudadano",
+      "importance": "baja",
+      "goal": "Entender qué se puede hacer en el portal desde la página de inicio: consultar requisitos, solicitar permisos, pagar derechos y revisar el estado.",
+      "expected_steps": [
+        {
+          "intent": "Leer la descripción general de los servicios del portal en la página de inicio",
+          "expected_tool": null
+        }
+      ]
+    },
+    {
+      "id": "S16-revisar-bandeja-pendientes",
+      "role": "funcionario",
+      "importance": "alta",
+      "goal": "Ver qué solicitudes están pendientes de revisión en la bandeja de funcionarios.",
+      "expected_steps": [
+        {
+          "intent": "Listar las solicitudes pendientes de revisión",
+          "expected_tool": "listar_pendientes"
+        }
+      ]
+    },
+    {
+      "id": "S17-aprobar-solicitud",
+      "role": "funcionario",
+      "importance": "alta",
+      "goal": "Revisar una solicitud pendiente y aprobarla.",
+      "expected_steps": [
+        {
+          "intent": "Listar las solicitudes pendientes",
+          "expected_tool": "listar_pendientes"
+        },
+        {
+          "intent": "Revisar el contenido de la solicitud seleccionada",
+          "expected_tool": null
+        },
+        {
+          "intent": "Aprobar la solicitud",
+          "expected_tool": "resolver_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "S18-rechazar-con-observaciones",
+      "role": "funcionario",
+      "importance": "alta",
+      "goal": "Rechazar una solicitud pendiente indicando observaciones.",
+      "expected_steps": [
+        {
+          "intent": "Listar las solicitudes pendientes",
+          "expected_tool": "listar_pendientes"
+        },
+        {
+          "intent": "Rechazar la solicitud y registrar las observaciones",
+          "expected_tool": "resolver_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "S19-devolver-por-documento-faltante",
+      "role": "funcionario",
+      "importance": "media",
+      "goal": "Variante con otras palabras: 'Esta solicitud de patente no trae todos los papeles; recházala explicando qué falta'.",
+      "expected_steps": [
+        {
+          "intent": "Rechazar la solicitud con una observación que indique el documento faltante",
+          "expected_tool": "resolver_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "S20-revisar-detalle-solicitud-pendiente",
+      "role": "funcionario",
+      "importance": "media",
+      "goal": "Examinar en detalle una solicitud pendiente, con sus documentos adjuntos, antes de decidir. El sitio muestra la revisión de solicitudes, pero el catálogo no tiene una herramienta para ver el detalle de una solicitud.",
+      "expected_steps": [
+        {
+          "intent": "Ubicar la solicitud en la bandeja de pendientes",
+          "expected_tool": "listar_pendientes"
+        },
+        {
+          "intent": "Abrir y revisar el detalle y los documentos adjuntos de la solicitud",
+          "expected_tool": null
+        }
+      ]
+    }
+  ]
+}

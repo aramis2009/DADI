@@ -1,0 +1,1264 @@
+{
+  "site_id": "sgt",
+  "site_type": "Portal interno (intranet) de una empresa de transporte de carga terrestre, construido en ASP.NET WebForms. Se usa para gestionar órdenes de transporte (OT) y para digitar, emitir, imprimir, cambiar de estado, anular y reportar guías de despacho.",
+  "roles": [
+    {
+      "id": "operador_digitacion",
+      "description": "Operador(a) de digitación de guías de despacho de la sucursal Santiago. Inicia sesión, busca y revisa OT, y crea guías desde ellas: cliente, destino, tarifa, ítems, adjunto, guardado y PDF. También cambia el estado de las guías, anula guías erróneas con motivo y exporta el reporte de guías del día para el supervisor."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "S01_iniciar_sesion",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Iniciar sesión en el portal SGT al comenzar la jornada.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la página de inicio de sesión del SGT",
+          "expected_tool": "get_login"
+        },
+        {
+          "intent": "Enviar las credenciales de acceso",
+          "expected_tool": "post_login"
+        },
+        {
+          "intent": "Llegar a la página de inicio del portal tras autenticarse",
+          "expected_tool": "get_inicio"
+        }
+      ]
+    },
+    {
+      "id": "S02_buscar_ot_por_numero",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Encontrar una Orden de Transporte por su número.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la pantalla de búsqueda de órdenes de transporte",
+          "expected_tool": "get_buscarot"
+        },
+        {
+          "intent": "Seleccionar la sucursal en el filtro de búsqueda",
+          "expected_tool": "post_buscarot_ddlsucursal"
+        },
+        {
+          "intent": "Ingresar el número de OT y ejecutar la búsqueda",
+          "expected_tool": "post_buscarot_btnbuscar"
+        }
+      ]
+    },
+    {
+      "id": "S03_ver_detalle_ot_recibida_por_correo",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Revisar origen, destino, bultos, peso y RUT del cliente de la OT recibida por correo.",
+      "expected_steps": [
+        {
+          "intent": "Tomar el número de OT desde el correo recibido (fuera del portal)",
+          "expected_tool": null
+        },
+        {
+          "intent": "Abrir la búsqueda de OT",
+          "expected_tool": "get_buscarot"
+        },
+        {
+          "intent": "Buscar la OT por su número",
+          "expected_tool": "post_buscarot_btnbuscar"
+        },
+        {
+          "intent": "Abrir el detalle de la OT encontrada y revisar sus datos",
+          "expected_tool": "get_detalleot"
+        }
+      ]
+    },
+    {
+      "id": "S04_crear_guia_desde_ot_completa",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Crear una guía de despacho completa a partir de una OT y obtener su folio.",
+      "expected_steps": [
+        {
+          "intent": "Abrir el detalle de la OT que se va a despachar",
+          "expected_tool": "get_detalleot"
+        },
+        {
+          "intent": "Iniciar una nueva guía asociada a esa OT",
+          "expected_tool": "get_nuevaguia"
+        },
+        {
+          "intent": "Buscar el cliente por su RUT",
+          "expected_tool": "post_buscarporrut"
+        },
+        {
+          "intent": "Elegir la región de destino",
+          "expected_tool": "post_nuevaguia_ddlregion"
+        },
+        {
+          "intent": "Elegir la comuna de destino",
+          "expected_tool": "post_nuevaguia_ddlcomuna"
+        },
+        {
+          "intent": "Consultar la tarifa según origen, destino y peso",
+          "expected_tool": "get_tarifas"
+        },
+        {
+          "intent": "Agregar los ítems de carga con descripción, bultos y peso",
+          "expected_tool": "post_nuevaguia_btnagregaritem"
+        },
+        {
+          "intent": "Adjuntar la orden de compra escaneada en PDF",
+          "expected_tool": "post_nuevaguia"
+        },
+        {
+          "intent": "Guardar la guía para que el sistema asigne el folio",
+          "expected_tool": "post_nuevaguia_btnguardar"
+        },
+        {
+          "intent": "Ver el detalle de la guía recién creada con su folio",
+          "expected_tool": "get_detalleguia"
+        }
+      ]
+    },
+    {
+      "id": "S05_buscar_cliente_por_rut",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Identificar al cliente de la guía ingresando su RUT.",
+      "expected_steps": [
+        {
+          "intent": "Estar en el formulario de nueva guía",
+          "expected_tool": "get_nuevaguia"
+        },
+        {
+          "intent": "Ingresar el RUT y obtener los datos del cliente",
+          "expected_tool": "post_buscarporrut"
+        }
+      ]
+    },
+    {
+      "id": "S06_consultar_tarifa_destino",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Saber cuánto cuesta el envío a una región y comuna de destino según el peso.",
+      "expected_steps": [
+        {
+          "intent": "Abrir el formulario de nueva guía desde la OT",
+          "expected_tool": "get_nuevaguia"
+        },
+        {
+          "intent": "Seleccionar la región de destino",
+          "expected_tool": "post_nuevaguia_ddlregion"
+        },
+        {
+          "intent": "Seleccionar la comuna de destino",
+          "expected_tool": "post_nuevaguia_ddlcomuna"
+        },
+        {
+          "intent": "Consultar la tarifa para ese origen, destino y peso",
+          "expected_tool": "get_tarifas"
+        }
+      ]
+    },
+    {
+      "id": "S07_agregar_items_carga",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Cargar en la guía los ítems de carga con descripción, cantidad de bultos y peso.",
+      "expected_steps": [
+        {
+          "intent": "Ingresar la descripción, los bultos y el peso del primer ítem y agregarlo",
+          "expected_tool": "post_nuevaguia_btnagregaritem"
+        },
+        {
+          "intent": "Repetir el ingreso para los demás ítems de la carga",
+          "expected_tool": "post_nuevaguia_btnagregaritem"
+        }
+      ]
+    },
+    {
+      "id": "S08_corregir_item",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Corregir los bultos o el peso de un ítem ya agregado a la guía.",
+      "expected_steps": [
+        {
+          "intent": "Poner en modo edición el ítem que se quiere corregir",
+          "expected_tool": "post_nuevaguia_gvitems_edit"
+        },
+        {
+          "intent": "Modificar los bultos y el peso y confirmar la actualización",
+          "expected_tool": "post_nuevaguia_lnkactualizar"
+        }
+      ]
+    },
+    {
+      "id": "S09_borrar_item_mal_ingresado",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Quitar de la guía un ítem que se ingresó por error.",
+      "expected_steps": [
+        {
+          "intent": "Eliminar el ítem equivocado de la lista de ítems",
+          "expected_tool": "post_nuevaguia_gvitems_delete"
+        }
+      ]
+    },
+    {
+      "id": "S10_adjuntar_orden_compra",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Adjuntar a la guía la orden de compra escaneada en PDF.",
+      "expected_steps": [
+        {
+          "intent": "Tener la orden de compra escaneada como PDF (fuera del portal)",
+          "expected_tool": null
+        },
+        {
+          "intent": "Subir el PDF como adjunto en el formulario de la guía",
+          "expected_tool": "post_nuevaguia"
+        }
+      ]
+    },
+    {
+      "id": "S11_emitir_guia_con_seguro_y_observaciones",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Emitir la guía con observaciones, marcarla con seguro si corresponde y anotar el folio asignado.",
+      "expected_steps": [
+        {
+          "intent": "Escribir las observaciones, marcar la opción de seguro y guardar la guía",
+          "expected_tool": "post_nuevaguia_btnguardar"
+        },
+        {
+          "intent": "Revisar en el detalle de la guía el folio asignado y el mensaje de confirmación",
+          "expected_tool": "get_detalleguia"
+        }
+      ]
+    },
+    {
+      "id": "S12_imprimir_guia_pdf",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Obtener la guía en PDF para imprimirla.",
+      "expected_steps": [
+        {
+          "intent": "Abrir el detalle de la guía por su folio",
+          "expected_tool": "get_detalleguia"
+        },
+        {
+          "intent": "Generar y descargar el PDF de la guía",
+          "expected_tool": "get_guiapdf"
+        },
+        {
+          "intent": "Imprimir físicamente el documento (fuera del portal)",
+          "expected_tool": null
+        }
+      ]
+    },
+    {
+      "id": "S13_cambiar_estado_en_transito",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Cambiar el estado de una guía a \"En tránsito\" cuando el camión retira la carga.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la búsqueda de guías",
+          "expected_tool": "get_buscarguia"
+        },
+        {
+          "intent": "Buscar la guía por su folio",
+          "expected_tool": "post_buscarguia_btnbuscar"
+        },
+        {
+          "intent": "Abrir el detalle de la guía",
+          "expected_tool": "get_detalleguia"
+        },
+        {
+          "intent": "Elegir el estado \"En tránsito\", agregar un comentario y confirmar el cambio",
+          "expected_tool": "post_detalleguia_btncambiarestado"
+        }
+      ]
+    },
+    {
+      "id": "S14_marcar_guia_despachada_variante",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Dejar registrado que la carga de la guía ya salió con el camión.",
+      "expected_steps": [
+        {
+          "intent": "Ubicar la guía por su número de folio",
+          "expected_tool": "post_buscarguia_btnbuscar"
+        },
+        {
+          "intent": "Entrar a la ficha de la guía",
+          "expected_tool": "get_detalleguia"
+        },
+        {
+          "intent": "Actualizar el estado de la guía a en tránsito",
+          "expected_tool": "post_detalleguia_btncambiarestado"
+        }
+      ]
+    },
+    {
+      "id": "S15_buscar_guia_ver_detalle",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Consultar los datos y el estado de una guía existente a partir de su folio.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la pantalla de búsqueda de guías",
+          "expected_tool": "get_buscarguia"
+        },
+        {
+          "intent": "Ingresar el folio y buscar",
+          "expected_tool": "post_buscarguia_btnbuscar"
+        },
+        {
+          "intent": "Abrir el detalle de la guía encontrada",
+          "expected_tool": "get_detalleguia"
+        }
+      ]
+    },
+    {
+      "id": "S16_anular_guia_con_motivo",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Anular una guía del día anterior que tiene mal el RUT del destinatario, indicando el motivo.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la búsqueda de guías",
+          "expected_tool": "get_buscarguia"
+        },
+        {
+          "intent": "Buscar la guía errónea por su folio",
+          "expected_tool": "post_buscarguia_btnbuscar"
+        },
+        {
+          "intent": "Abrir el detalle de la guía",
+          "expected_tool": "get_detalleguia"
+        },
+        {
+          "intent": "Iniciar la anulación de la guía",
+          "expected_tool": "post_detalleguia_btnanular"
+        },
+        {
+          "intent": "Escribir el motivo de la anulación y confirmarla",
+          "expected_tool": "post_detalleguia_btnconfirmaranulacion"
+        }
+      ]
+    },
+    {
+      "id": "S17_dejar_sin_efecto_guia_variante",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Dejar sin efecto la guía de ayer porque el RUT del destinatario quedó mal digitado.",
+      "expected_steps": [
+        {
+          "intent": "Encontrar la guía de ayer por su folio",
+          "expected_tool": "post_buscarguia_btnbuscar"
+        },
+        {
+          "intent": "Entrar a la ficha de la guía",
+          "expected_tool": "get_detalleguia"
+        },
+        {
+          "intent": "Pedir la anulación de la guía",
+          "expected_tool": "post_detalleguia_btnanular"
+        },
+        {
+          "intent": "Explicar que el RUT del destinatario estaba incorrecto y confirmar",
+          "expected_tool": "post_detalleguia_btnconfirmaranulacion"
+        }
+      ]
+    },
+    {
+      "id": "S18_exportar_reporte_guias_dia",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Exportar a Excel las guías del día para entregarlas al supervisor.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la pantalla de reporte de guías",
+          "expected_tool": "get_reporteguias"
+        },
+        {
+          "intent": "Indicar el rango de fechas del día y la sucursal, y exportar a Excel",
+          "expected_tool": "post_reporteguias_btnexportar"
+        },
+        {
+          "intent": "Enviar el archivo Excel al supervisor (fuera del portal)",
+          "expected_tool": null
+        }
+      ]
+    },
+    {
+      "id": "S19_planilla_para_supervisor_variante",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Sacar la planilla con las guías emitidas hoy en la sucursal.",
+      "expected_steps": [
+        {
+          "intent": "Ir a la sección de reportes de guías",
+          "expected_tool": "get_reporteguias"
+        },
+        {
+          "intent": "Filtrar por fecha de hoy y por sucursal, y descargar la planilla",
+          "expected_tool": "post_reporteguias_btnexportar"
+        }
+      ]
+    },
+    {
+      "id": "S20_revisar_avisos_inicio",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "Revisar los avisos y mensajes de la sucursal en la página de inicio.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la página de inicio del portal",
+          "expected_tool": "get_inicio"
+        },
+        {
+          "intent": "Ver los avisos publicados para la sucursal",
+          "expected_tool": "get_avisos"
+        },
+        {
+          "intent": "Ver los mensajes actualizados del panel de inicio",
+          "expected_tool": "post_inicio_tmrmensajes"
+        }
+      ]
+    },
+    {
+      "id": "S21_mantener_sesion_activa",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "Evitar que la sesión expire mientras se digita una guía larga.",
+      "expected_steps": [
+        {
+          "intent": "Mantener viva la sesión durante la jornada mientras el formulario está abierto",
+          "expected_tool": "get_keepalive"
+        }
+      ]
+    },
+    {
+      "id": "S22_cerrar_sesion",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "Cerrar sesión en el portal SGT al terminar la jornada.",
+      "expected_steps": [
+        {
+          "intent": "Salir del portal cerrando la sesión",
+          "expected_tool": "get_logout"
+        }
+      ]
+    },
+    {
+      "id": "R2_reimprimir_guia_existente",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Volver a sacar el PDF de una guía emitida antes, porque la copia impresa se perdió, ubicándola por su folio.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la pantalla de búsqueda de guías",
+          "expected_tool": "get_buscarguia"
+        },
+        {
+          "intent": "Buscar la guía ingresando el folio",
+          "expected_tool": "post_buscarguia_btnbuscar"
+        },
+        {
+          "intent": "Abrir el detalle de la guía encontrada",
+          "expected_tool": "get_detalleguia"
+        },
+        {
+          "intent": "Descargar el PDF de la guía",
+          "expected_tool": "get_guiapdf"
+        },
+        {
+          "intent": "Imprimir el PDF descargado en la impresora de la sucursal",
+          "expected_tool": null
+        }
+      ]
+    },
+    {
+      "id": "R2_buscar_ot_otra_sucursal",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Ubicar una OT que fue registrada en una sucursal distinta, cambiando el filtro de sucursal antes de buscar.",
+      "expected_steps": [
+        {
+          "intent": "Entrar a la pantalla de búsqueda de Órdenes de Transporte",
+          "expected_tool": "get_buscarot"
+        },
+        {
+          "intent": "Cambiar la sucursal en el selector de la búsqueda",
+          "expected_tool": "post_buscarot_ddlsucursal"
+        },
+        {
+          "intent": "Escribir el número de OT y ejecutar la búsqueda",
+          "expected_tool": "post_buscarot_btnbuscar"
+        }
+      ]
+    },
+    {
+      "id": "R2_abrir_buscador_ot_desde_inicio",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Pasar desde la página de inicio al buscador de OT para dejarlo listo antes de que llegue el correo con la orden.",
+      "expected_steps": [
+        {
+          "intent": "Estar en la página de inicio del portal",
+          "expected_tool": "get_inicio"
+        },
+        {
+          "intent": "Navegar a la pantalla de búsqueda de OT",
+          "expected_tool": "get_buscarot"
+        },
+        {
+          "intent": "Esperar el correo con el número de OT",
+          "expected_tool": null
+        }
+      ]
+    },
+    {
+      "id": "R2_revisar_avisos_media_jornada",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "Volver a la página de inicio a mitad de la jornada para ver si llegaron avisos nuevos para la sucursal.",
+      "expected_steps": [
+        {
+          "intent": "Regresar a la página de inicio",
+          "expected_tool": "get_inicio"
+        },
+        {
+          "intent": "Cargar los avisos publicados para la sucursal",
+          "expected_tool": "get_avisos"
+        },
+        {
+          "intent": "Refrescar el panel de mensajes de la página de inicio",
+          "expected_tool": "post_inicio_tmrmensajes"
+        }
+      ]
+    },
+    {
+      "id": "R2_avisos_al_ingresar",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "Leer de inmediato los avisos de la sucursal Santiago al entrar al portal, antes de digitar la primera guía.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la página de acceso",
+          "expected_tool": "get_login"
+        },
+        {
+          "intent": "Ingresar las credenciales",
+          "expected_tool": "post_login"
+        },
+        {
+          "intent": "Llegar a la página de inicio",
+          "expected_tool": "get_inicio"
+        },
+        {
+          "intent": "Ver la lista de avisos de la sucursal",
+          "expected_tool": "get_avisos"
+        }
+      ]
+    },
+    {
+      "id": "R2_pausa_buscar_oc_sin_perder_guia",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Dejar la guía a medio digitar mientras se escanea la orden de compra y retomarla sin que la sesión caduque ni se pierda lo ingresado.",
+      "expected_steps": [
+        {
+          "intent": "Tener abierta la guía nueva con los datos parcialmente ingresados",
+          "expected_tool": "get_nuevaguia"
+        },
+        {
+          "intent": "Escanear físicamente la orden de compra en papel",
+          "expected_tool": null
+        },
+        {
+          "intent": "Mantener la sesión activa mientras la pantalla queda abierta",
+          "expected_tool": "get_keepalive"
+        },
+        {
+          "intent": "Recibir los mensajes periódicos de la pantalla de la guía",
+          "expected_tool": "post_nuevaguia_tmrmensajes"
+        },
+        {
+          "intent": "Volver y adjuntar el PDF escaneado",
+          "expected_tool": "post_nuevaguia"
+        }
+      ]
+    },
+    {
+      "id": "R2_cambio_turno_usuario",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Salir del portal para que otro operador use el mismo computador con su propia cuenta.",
+      "expected_steps": [
+        {
+          "intent": "Cerrar la sesión actual",
+          "expected_tool": "get_logout"
+        },
+        {
+          "intent": "Volver a la pantalla de acceso",
+          "expected_tool": "get_login"
+        },
+        {
+          "intent": "El siguiente operador ingresa sus credenciales",
+          "expected_tool": "post_login"
+        }
+      ]
+    },
+    {
+      "id": "R2_salir_antes_de_ausentarse",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "Desconectarse del portal antes de dejar el puesto, para que nadie use la sesión abierta.",
+      "expected_steps": [
+        {
+          "intent": "Terminar o dejar guardado lo que se estaba haciendo",
+          "expected_tool": null
+        },
+        {
+          "intent": "Cerrar sesión en el portal",
+          "expected_tool": "get_logout"
+        }
+      ]
+    },
+    {
+      "id": "R2_ajustar_bultos_aviso_cliente",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Sumar un bulto a un ítem de la guía en curso porque el cliente avisó que se despacha uno más de lo indicado.",
+      "expected_steps": [
+        {
+          "intent": "Poner en modo edición la fila del ítem en la grilla",
+          "expected_tool": "post_nuevaguia_gvitems_edit"
+        },
+        {
+          "intent": "Cambiar la cantidad de bultos y, si corresponde, el peso, y confirmar el cambio",
+          "expected_tool": "post_nuevaguia_lnkactualizar"
+        },
+        {
+          "intent": "Volver a consultar la tarifa con el nuevo peso",
+          "expected_tool": "get_tarifas"
+        }
+      ]
+    },
+    {
+      "id": "R2_corregir_peso_antes_de_guardar",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Revisar los ítems antes de emitir la guía y arreglar el peso de uno que quedó con un dígito de más.",
+      "expected_steps": [
+        {
+          "intent": "Revisar la lista de ítems agregados a la guía",
+          "expected_tool": null
+        },
+        {
+          "intent": "Editar el ítem con el peso equivocado",
+          "expected_tool": "post_nuevaguia_gvitems_edit"
+        },
+        {
+          "intent": "Guardar el peso corregido en la fila",
+          "expected_tool": "post_nuevaguia_lnkactualizar"
+        },
+        {
+          "intent": "Guardar la guía",
+          "expected_tool": "post_nuevaguia_btnguardar"
+        }
+      ]
+    },
+    {
+      "id": "R2_reemplazar_item_descripcion_erronea",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Reemplazar un ítem cuya descripción quedó mal escrita. La edición de la grilla solo permite cambiar bultos y peso, así que hay que eliminarlo y agregarlo de nuevo.",
+      "expected_steps": [
+        {
+          "intent": "Eliminar de la grilla el ítem con la descripción equivocada",
+          "expected_tool": "post_nuevaguia_gvitems_delete"
+        },
+        {
+          "intent": "Agregar de nuevo el ítem con la descripción, los bultos y el peso correctos",
+          "expected_tool": "post_nuevaguia_btnagregaritem"
+        }
+      ]
+    },
+    {
+      "id": "R2_limpiar_item_duplicado",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Sacar un ítem que se agregó dos veces por un doble clic, dejando solo una línea antes de emitir la guía.",
+      "expected_steps": [
+        {
+          "intent": "Detectar el ítem repetido en la grilla",
+          "expected_tool": null
+        },
+        {
+          "intent": "Borrar la fila duplicada",
+          "expected_tool": "post_nuevaguia_gvitems_delete"
+        },
+        {
+          "intent": "Emitir la guía con los ítems correctos",
+          "expected_tool": "post_nuevaguia_btnguardar"
+        }
+      ]
+    },
+    {
+      "id": "R2_guia_desde_detalle_ot",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Desde la ficha de la OT, iniciar directamente la digitación de la guía con la OT ya asociada.",
+      "expected_steps": [
+        {
+          "intent": "Ver la ficha de la OT",
+          "expected_tool": "get_detalleot"
+        },
+        {
+          "intent": "Abrir el formulario de guía nueva vinculado a esa OT",
+          "expected_tool": "get_nuevaguia"
+        },
+        {
+          "intent": "Validar al cliente con el RUT que trae la OT",
+          "expected_tool": "post_buscarporrut"
+        }
+      ]
+    },
+    {
+      "id": "R2_verificar_guia_anulada",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Comprobar que la guía de ayer quedó efectivamente anulada después de hacer el trámite.",
+      "expected_steps": [
+        {
+          "intent": "Abrir el buscador de guías",
+          "expected_tool": "get_buscarguia"
+        },
+        {
+          "intent": "Buscar la guía por su folio",
+          "expected_tool": "post_buscarguia_btnbuscar"
+        },
+        {
+          "intent": "Revisar en el detalle el estado de la guía",
+          "expected_tool": "get_detalleguia"
+        }
+      ]
+    },
+    {
+      "id": "R2_buscar_guia_luego_cambiar_estado",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Cuando el camión llega, ubicar la guía por folio desde el buscador y marcarla como despachada (\"En tránsito\") con un comentario.",
+      "expected_steps": [
+        {
+          "intent": "Entrar al buscador de guías",
+          "expected_tool": "get_buscarguia"
+        },
+        {
+          "intent": "Buscar por folio la guía que se está retirando",
+          "expected_tool": "post_buscarguia_btnbuscar"
+        },
+        {
+          "intent": "Abrir el detalle de la guía",
+          "expected_tool": "get_detalleguia"
+        },
+        {
+          "intent": "Elegir el estado \"En tránsito\", escribir un comentario y aplicar el cambio",
+          "expected_tool": "post_detalleguia_btncambiarestado"
+        }
+      ]
+    },
+    {
+      "id": "R2_confirmar_guardado_y_pdf_chofer",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Confirmar con el mensaje del sistema que la guía recién guardada quedó registrada y sacar su PDF para entregárselo al chofer.",
+      "expected_steps": [
+        {
+          "intent": "Ver el detalle de la guía con el mensaje de confirmación del guardado",
+          "expected_tool": "get_detalleguia"
+        },
+        {
+          "intent": "Descargar el PDF de la guía",
+          "expected_tool": "get_guiapdf"
+        },
+        {
+          "intent": "Entregar la copia impresa al chofer",
+          "expected_tool": null
+        }
+      ]
+    },
+    {
+      "id": "R2_iniciar_anulacion_por_folio",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Ubicar por folio una guía mal emitida y anularla registrando el motivo.",
+      "expected_steps": [
+        {
+          "intent": "Abrir el buscador de guías",
+          "expected_tool": "get_buscarguia"
+        },
+        {
+          "intent": "Buscar la guía por folio",
+          "expected_tool": "post_buscarguia_btnbuscar"
+        },
+        {
+          "intent": "Abrir el detalle de la guía",
+          "expected_tool": "get_detalleguia"
+        },
+        {
+          "intent": "Iniciar la anulación para que aparezca el campo de motivo",
+          "expected_tool": "post_detalleguia_btnanular"
+        },
+        {
+          "intent": "Escribir el motivo y confirmar la anulación",
+          "expected_tool": "post_detalleguia_btnconfirmaranulacion"
+        }
+      ]
+    },
+    {
+      "id": "R2_exportar_rango_fechas",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "Generar la planilla Excel de guías de un rango de varios días, distinto al del día, cuando el supervisor la pide.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la pantalla de reporte de guías",
+          "expected_tool": "get_reporteguias"
+        },
+        {
+          "intent": "Indicar la fecha desde, la fecha hasta y la sucursal, y exportar",
+          "expected_tool": "post_reporteguias_btnexportar"
+        },
+        {
+          "intent": "Enviar la planilla al supervisor",
+          "expected_tool": null
+        }
+      ]
+    },
+    {
+      "id": "R2_leer_ot_correo",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "Tomar del correo recibido el número de la OT que hay que digitar antes de usar el portal.",
+      "expected_steps": [
+        {
+          "intent": "Abrir el correo con la Orden de Transporte",
+          "expected_tool": null
+        },
+        {
+          "intent": "Copiar el número de OT",
+          "expected_tool": null
+        },
+        {
+          "intent": "Abrir el buscador de OT en el portal",
+          "expected_tool": "get_buscarot"
+        }
+      ]
+    },
+    {
+      "id": "R3_atender_llamada_cliente_estado_guia",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Atender la llamada de un cliente que pregunta si su carga ya salió, dando el folio de su guía, sin tener una guía abierta en ese momento.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la pantalla del buscador de guías desde el menú del portal",
+          "expected_tool": "get_buscarguia"
+        },
+        {
+          "intent": "Ingresar el folio dictado por el cliente y buscar la guía",
+          "expected_tool": "post_buscarguia_btnbuscar"
+        },
+        {
+          "intent": "Abrir el detalle de la guía encontrada y leer su estado actual",
+          "expected_tool": "get_detalleguia"
+        },
+        {
+          "intent": "Informar verbalmente al cliente el estado de su guía",
+          "expected_tool": null
+        }
+      ]
+    },
+    {
+      "id": "R3_abrir_buscador_guias_tras_reporte",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "Después de exportar el reporte del día, pasar al buscador de guías para revisar una guía puntual que el supervisor marcó en la planilla.",
+      "expected_steps": [
+        {
+          "intent": "Exportar la planilla de guías del rango indicado",
+          "expected_tool": "post_reporteguias_btnexportar"
+        },
+        {
+          "intent": "Identificar en la planilla el folio que el supervisor pidió revisar",
+          "expected_tool": null
+        },
+        {
+          "intent": "Ir desde Reportes a la pantalla de búsqueda de guías",
+          "expected_tool": "get_buscarguia"
+        },
+        {
+          "intent": "Buscar la guía por el folio marcado",
+          "expected_tool": "post_buscarguia_btnbuscar"
+        },
+        {
+          "intent": "Revisar el detalle de esa guía",
+          "expected_tool": "get_detalleguia"
+        }
+      ]
+    },
+    {
+      "id": "R3_siguiente_ot_de_la_bandeja",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Terminada una guía, volver al buscador de OT para empezar a digitar la siguiente orden pendiente del correo.",
+      "expected_steps": [
+        {
+          "intent": "Desde el detalle de la guía recién emitida, volver a la pantalla de búsqueda de OT",
+          "expected_tool": "get_buscarot"
+        },
+        {
+          "intent": "Escribir el número de la siguiente OT y buscarla",
+          "expected_tool": "post_buscarot_btnbuscar"
+        },
+        {
+          "intent": "Abrir el detalle de la nueva OT",
+          "expected_tool": "get_detalleot"
+        },
+        {
+          "intent": "Iniciar una nueva guía asociada a esa OT",
+          "expected_tool": "get_nuevaguia"
+        }
+      ]
+    },
+    {
+      "id": "R3_validar_numero_ot_antes_de_responder_correo",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Confirmar que el número de OT que viene en un correo realmente existe en el sistema antes de responder al remitente que se va a despachar.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la pantalla de búsqueda de OT",
+          "expected_tool": "get_buscarot"
+        },
+        {
+          "intent": "Buscar el número de OT indicado en el correo",
+          "expected_tool": "post_buscarot_btnbuscar"
+        },
+        {
+          "intent": "Responder el correo confirmando o rechazando la OT según el resultado",
+          "expected_tool": null
+        }
+      ]
+    },
+    {
+      "id": "R3_reintentar_busqueda_ot_mal_digitada",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Buscar una OT, no encontrarla por un número mal copiado del correo, corregir el número y volver a buscar.",
+      "expected_steps": [
+        {
+          "intent": "Entrar al buscador de OT",
+          "expected_tool": "get_buscarot"
+        },
+        {
+          "intent": "Buscar con el número tal como venía en el correo y ver que no hay resultados",
+          "expected_tool": "post_buscarot_btnbuscar"
+        },
+        {
+          "intent": "Corregir el número de OT y buscar nuevamente",
+          "expected_tool": "post_buscarot_btnbuscar"
+        },
+        {
+          "intent": "Abrir el detalle de la OT correcta",
+          "expected_tool": "get_detalleot"
+        }
+      ]
+    },
+    {
+      "id": "R3_ficha_ot_abierta_durante_llamada_larga",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Mantener abierta la ficha de una OT mientras se confirma por teléfono la dirección de destino con el cliente, sin que el portal pida volver a iniciar sesión.",
+      "expected_steps": [
+        {
+          "intent": "Abrir el detalle de la OT a confirmar",
+          "expected_tool": "get_detalleot"
+        },
+        {
+          "intent": "Dejar la página abierta mientras el portal mantiene viva la sesión en segundo plano",
+          "expected_tool": "get_keepalive"
+        },
+        {
+          "intent": "Terminada la llamada, seguir desde la misma OT creando la guía",
+          "expected_tool": "get_nuevaguia"
+        }
+      ]
+    },
+    {
+      "id": "R3_esperar_camion_con_detalle_guia_abierto",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Dejar abierto el detalle de una guía mientras se espera al camión que viene atrasado y, cuando llega, cambiarle el estado sin reingresar al sistema.",
+      "expected_steps": [
+        {
+          "intent": "Abrir el detalle de la guía que retirará el camión",
+          "expected_tool": "get_detalleguia"
+        },
+        {
+          "intent": "Esperar con la página abierta mientras la sesión se mantiene activa",
+          "expected_tool": "get_keepalive"
+        },
+        {
+          "intent": "Al llegar el camión, seleccionar el estado \"En tránsito\" con un comentario y confirmar",
+          "expected_tool": "post_detalleguia_btncambiarestado"
+        }
+      ]
+    },
+    {
+      "id": "R3_reporte_abierto_esperando_fechas_supervisor",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "Tener lista la pantalla de reportes mientras el supervisor decide qué rango de fechas necesita, sin perder la sesión por inactividad.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la pantalla de reporte de guías",
+          "expected_tool": "get_reporteguias"
+        },
+        {
+          "intent": "Esperar la respuesta del supervisor con la sesión mantenida activa",
+          "expected_tool": "get_keepalive"
+        },
+        {
+          "intent": "Ingresar desde, hasta y sucursal indicados y exportar la planilla",
+          "expected_tool": "post_reporteguias_btnexportar"
+        }
+      ]
+    },
+    {
+      "id": "R3_peso_real_de_romana_antes_de_tarifar",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Reemplazar el peso estimado de un ítem por el peso real que marcó la romana en bodega y luego volver a consultar la tarifa con el peso correcto.",
+      "expected_steps": [
+        {
+          "intent": "Poner en modo edición la fila del ítem pesado en la grilla de ítems",
+          "expected_tool": "post_nuevaguia_gvitems_edit"
+        },
+        {
+          "intent": "Escribir el peso real y confirmar la actualización de la fila",
+          "expected_tool": "post_nuevaguia_lnkactualizar"
+        },
+        {
+          "intent": "Consultar nuevamente la tarifa con el peso corregido",
+          "expected_tool": "get_tarifas"
+        }
+      ]
+    },
+    {
+      "id": "R3_confirmar_cambio_en_fila_editada",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Habiendo abierto la edición de un ítem, guardar el cambio de la fila para que la grilla deje de estar en modo edición antes de emitir la guía.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la edición del ítem en la grilla",
+          "expected_tool": "post_nuevaguia_gvitems_edit"
+        },
+        {
+          "intent": "Modificar bultos y peso del ítem y presionar actualizar para aplicar los cambios",
+          "expected_tool": "post_nuevaguia_lnkactualizar"
+        },
+        {
+          "intent": "Guardar la guía con los ítems ya confirmados",
+          "expected_tool": "post_nuevaguia_btnguardar"
+        }
+      ]
+    },
+    {
+      "id": "R3_orden_inverso_borrar_luego_corregir",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "Limpiar la grilla de ítems en orden inverso al habitual: primero eliminar el ítem sobrante y después ajustar los bultos de otro que quedó corto.",
+      "expected_steps": [
+        {
+          "intent": "Eliminar de la grilla el ítem que sobra",
+          "expected_tool": "post_nuevaguia_gvitems_delete"
+        },
+        {
+          "intent": "Abrir la edición del ítem al que le faltan bultos",
+          "expected_tool": "post_nuevaguia_gvitems_edit"
+        },
+        {
+          "intent": "Ingresar la cantidad de bultos correcta y actualizar la fila",
+          "expected_tool": "post_nuevaguia_lnkactualizar"
+        }
+      ]
+    },
+    {
+      "id": "R3_mensaje_sucursal_mientras_digita_guia",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Enterarse de un mensaje nuevo de la sucursal que aparece en el panel de mensajes mientras se está digitando una guía, sin salir de la pantalla.",
+      "expected_steps": [
+        {
+          "intent": "Estar en la pantalla de nueva guía asociada a una OT",
+          "expected_tool": "get_nuevaguia"
+        },
+        {
+          "intent": "Ver cómo el panel de mensajes de la página se refresca y muestra el aviso nuevo",
+          "expected_tool": "post_nuevaguia_tmrmensajes"
+        },
+        {
+          "intent": "Continuar agregando ítems a la guía sin perder lo ingresado",
+          "expected_tool": "post_nuevaguia_btnagregaritem"
+        }
+      ]
+    },
+    {
+      "id": "R3_mensajes_en_pantallas_de_guia_y_reporte",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "Seguir recibiendo los mensajes del sistema en el panel de mensajes mientras se revisa el detalle de una guía y luego la pantalla de reportes.",
+      "expected_steps": [
+        {
+          "intent": "Abrir el detalle de una guía y ver el panel de mensajes actualizarse",
+          "expected_tool": "post_detalleguia_tmrmensajes"
+        },
+        {
+          "intent": "Pasar a la pantalla de reporte de guías",
+          "expected_tool": "get_reporteguias"
+        },
+        {
+          "intent": "Ver el panel de mensajes de la pantalla de reportes actualizarse",
+          "expected_tool": "post_reporteguias_tmrmensajes"
+        }
+      ]
+    },
+    {
+      "id": "R3_entregar_copias_impresas_al_chofer",
+      "role": "operador_digitacion",
+      "importance": "alta",
+      "goal": "Entregar al chofer la guía impresa en papel para que viaje con la carga.",
+      "expected_steps": [
+        {
+          "intent": "Generar el PDF de la guía por su folio",
+          "expected_tool": "get_guiapdf"
+        },
+        {
+          "intent": "Imprimir físicamente el PDF en la impresora de la sucursal",
+          "expected_tool": null
+        },
+        {
+          "intent": "Entregar la copia impresa al chofer",
+          "expected_tool": null
+        }
+      ]
+    },
+    {
+      "id": "R3_enviar_planilla_por_correo_supervisor",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Hacer llegar al supervisor, por correo, la planilla Excel exportada del portal.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la pantalla de reporte de guías",
+          "expected_tool": "get_reporteguias"
+        },
+        {
+          "intent": "Exportar la planilla Excel con las fechas y sucursal requeridas",
+          "expected_tool": "post_reporteguias_btnexportar"
+        },
+        {
+          "intent": "Adjuntar el archivo descargado a un correo y enviarlo al supervisor",
+          "expected_tool": null
+        }
+      ]
+    },
+    {
+      "id": "R3_tarifa_antes_de_tener_rut_cliente",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "En la nueva guía, elegir primero región y comuna de destino y consultar la tarifa, dejando la búsqueda del cliente por RUT para después.",
+      "expected_steps": [
+        {
+          "intent": "Abrir la nueva guía desde la OT",
+          "expected_tool": "get_nuevaguia"
+        },
+        {
+          "intent": "Seleccionar la región de destino para que se carguen las comunas",
+          "expected_tool": "post_nuevaguia_ddlregion"
+        },
+        {
+          "intent": "Seleccionar la comuna de destino",
+          "expected_tool": "post_nuevaguia_ddlcomuna"
+        },
+        {
+          "intent": "Consultar la tarifa según origen, destino y peso",
+          "expected_tool": "get_tarifas"
+        },
+        {
+          "intent": "Recién entonces buscar al cliente ingresando su RUT",
+          "expected_tool": "post_buscarporrut"
+        }
+      ]
+    },
+    {
+      "id": "R3_revisar_guia_antes_de_marcar_en_transito",
+      "role": "operador_digitacion",
+      "importance": "media",
+      "goal": "Antes de marcar la salida del camión, buscar la guía por folio desde el menú y verificar que no esté anulada.",
+      "expected_steps": [
+        {
+          "intent": "Entrar al buscador de guías",
+          "expected_tool": "get_buscarguia"
+        },
+        {
+          "intent": "Buscar la guía por su folio",
+          "expected_tool": "post_buscarguia_btnbuscar"
+        },
+        {
+          "intent": "Abrir su detalle y comprobar que su estado permite el despacho",
+          "expected_tool": "get_detalleguia"
+        },
+        {
+          "intent": "Cambiar el estado a \"En tránsito\"",
+          "expected_tool": "post_detalleguia_btncambiarestado"
+        }
+      ]
+    },
+    {
+      "id": "R3_comparar_ot_con_guia_emitida",
+      "role": "operador_digitacion",
+      "importance": "baja",
+      "goal": "Comparar los bultos y peso de la OT original con lo que quedó en la guía emitida, para detectar diferencias antes del retiro.",
+      "expected_steps": [
+        {
+          "intent": "Volver al buscador de OT",
+          "expected_tool": "get_buscarot"
+        },
+        {
+          "intent": "Buscar la OT por su número",
+          "expected_tool": "post_buscarot_btnbuscar"
+        },
+        {
+          "intent": "Leer bultos y peso en el detalle de la OT",
+          "expected_tool": "get_detalleot"
+        },
+        {
+          "intent": "Abrir el buscador de guías y buscar la guía emitida por folio",
+          "expected_tool": "post_buscarguia_btnbuscar"
+        },
+        {
+          "intent": "Revisar el detalle de la guía y contrastarlo con la OT",
+          "expected_tool": "get_detalleguia"
+        }
+      ]
+    }
+  ]
+}

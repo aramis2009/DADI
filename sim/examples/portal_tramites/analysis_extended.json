@@ -1,0 +1,272 @@
+{
+  "site_id": "portal-tramites-demo",
+  "site_type": "portal de trámites municipales",
+  "roles": [
+    {
+      "id": "vecino",
+      "description": "Persona que solicita y paga trámites"
+    },
+    {
+      "id": "funcionario",
+      "description": "Persona que revisa y resuelve solicitudes"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "consultar_requisitos",
+      "role": "vecino",
+      "importance": "alta",
+      "goal": "Saber qué pide un trámite",
+      "expected_steps": [
+        {
+          "intent": "listar los tramites disponibles",
+          "expected_tool": "listar_tramites"
+        },
+        {
+          "intent": "ver requisitos del tramite elegido",
+          "expected_tool": "ver_requisitos"
+        }
+      ]
+    },
+    {
+      "id": "solicitar_permiso",
+      "role": "vecino",
+      "importance": "alta",
+      "goal": "Iniciar y enviar una solicitud",
+      "expected_steps": [
+        {
+          "intent": "iniciar solicitud de permiso",
+          "expected_tool": "crear_solicitud"
+        },
+        {
+          "intent": "adjuntar documento requerido",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "enviar solicitud completa",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "seguir_solicitud",
+      "role": "vecino",
+      "importance": "media",
+      "goal": "Conocer el estado de una solicitud",
+      "expected_steps": [
+        {
+          "intent": "consultar estado con folio",
+          "expected_tool": "consultar_estado"
+        }
+      ]
+    },
+    {
+      "id": "pagar_aprobada",
+      "role": "vecino",
+      "importance": "alta",
+      "goal": "Pagar una solicitud aprobada y guardar comprobante",
+      "expected_steps": [
+        {
+          "intent": "pagar derechos de la solicitud",
+          "expected_tool": "pagar_derechos"
+        },
+        {
+          "intent": "descargar comprobante del pago",
+          "expected_tool": "descargar_comprobante"
+        }
+      ]
+    },
+    {
+      "id": "revisar_pendientes",
+      "role": "funcionario",
+      "importance": "alta",
+      "goal": "Resolver solicitudes pendientes",
+      "expected_steps": [
+        {
+          "intent": "listar solicitudes pendientes de revision",
+          "expected_tool": "listar_pendientes"
+        },
+        {
+          "intent": "aprobar solicitud con observaciones",
+          "expected_tool": "resolver_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "requisitos_parafraseado",
+      "role": "vecino",
+      "importance": "alta",
+      "goal": "Saber qué documentos necesita para la patente comercial",
+      "expected_steps": [
+        {
+          "intent": "quiero ver qué trámites ofrece la municipalidad",
+          "expected_tool": "listar_tramites"
+        },
+        {
+          "intent": "qué papeles me piden para sacar la patente",
+          "expected_tool": "ver_requisitos"
+        }
+      ]
+    },
+    {
+      "id": "solicitud_residencia",
+      "role": "vecino",
+      "importance": "media",
+      "goal": "Pedir un certificado de residencia",
+      "expected_steps": [
+        {
+          "intent": "empezar el trámite del certificado de residencia",
+          "expected_tool": "crear_solicitud"
+        },
+        {
+          "intent": "subir el comprobante de domicilio",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "mandar la solicitud a la municipalidad",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "estado_sin_folio",
+      "role": "vecino",
+      "importance": "media",
+      "goal": "Saber si su permiso ya fue aprobado",
+      "expected_steps": [
+        {
+          "intent": "revisar cómo va mi trámite con el número que me dieron",
+          "expected_tool": "consultar_estado"
+        }
+      ]
+    },
+    {
+      "id": "comprobante_pago_previo",
+      "role": "vecino",
+      "importance": "media",
+      "goal": "Recuperar el comprobante de un pago ya hecho",
+      "expected_steps": [
+        {
+          "intent": "bajar el comprobante del pago que hice la semana pasada",
+          "expected_tool": "descargar_comprobante"
+        }
+      ]
+    },
+    {
+      "id": "estado_y_pago",
+      "role": "vecino",
+      "importance": "alta",
+      "goal": "Pagar una solicitud tras confirmar que fue aprobada",
+      "expected_steps": [
+        {
+          "intent": "ver si mi solicitud ya está aprobada",
+          "expected_tool": "consultar_estado"
+        },
+        {
+          "intent": "pagar los derechos",
+          "expected_tool": "pagar_derechos"
+        },
+        {
+          "intent": "descargar el comprobante",
+          "expected_tool": "descargar_comprobante"
+        }
+      ]
+    },
+    {
+      "id": "vecino_extranjero",
+      "role": "vecino",
+      "importance": "baja",
+      "goal": "Usar el portal en inglés",
+      "expected_steps": [
+        {
+          "intent": "cambiar el idioma del portal a inglés",
+          "expected_tool": "cambiar_idioma"
+        },
+        {
+          "intent": "ver la lista de trámites",
+          "expected_tool": "listar_tramites"
+        }
+      ]
+    },
+    {
+      "id": "corregir_documento",
+      "role": "vecino",
+      "importance": "media",
+      "goal": "Agregar un documento faltante a una solicitud ya creada",
+      "expected_steps": [
+        {
+          "intent": "consultar el estado de mi solicitud por folio",
+          "expected_tool": "consultar_estado"
+        },
+        {
+          "intent": "adjuntar el documento que faltaba",
+          "expected_tool": "adjuntar_documento"
+        },
+        {
+          "intent": "volver a enviar la solicitud",
+          "expected_tool": "enviar_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "rechazar_incompleta",
+      "role": "funcionario",
+      "importance": "alta",
+      "goal": "Rechazar una solicitud con documentos faltantes",
+      "expected_steps": [
+        {
+          "intent": "abrir la bandeja de solicitudes pendientes",
+          "expected_tool": "listar_pendientes"
+        },
+        {
+          "intent": "rechazar la solicitud indicando qué falta",
+          "expected_tool": "resolver_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "reporte_mensual",
+      "role": "funcionario",
+      "importance": "baja",
+      "goal": "Preparar el reporte mensual de solicitudes",
+      "expected_steps": [
+        {
+          "intent": "exportar el historial de solicitudes a una planilla",
+          "expected_tool": "exportar_historial_csv"
+        }
+      ]
+    },
+    {
+      "id": "verificar_antes_de_aprobar",
+      "role": "funcionario",
+      "importance": "media",
+      "goal": "Confirmar requisitos antes de aprobar",
+      "expected_steps": [
+        {
+          "intent": "listar las solicitudes pendientes de revisión",
+          "expected_tool": "listar_pendientes"
+        },
+        {
+          "intent": "ver los requisitos del trámite solicitado",
+          "expected_tool": "ver_requisitos"
+        },
+        {
+          "intent": "aprobar la solicitud",
+          "expected_tool": "resolver_solicitud"
+        }
+      ]
+    },
+    {
+      "id": "pedir_fuera_de_catalogo",
+      "role": "vecino",
+      "importance": "baja",
+      "goal": "Agendar una hora presencial",
+      "expected_steps": [
+        {
+          "intent": "agendar una hora de atención presencial en la municipalidad",
+          "expected_tool": null
+        }
+      ]
+    }
+  ]
+}

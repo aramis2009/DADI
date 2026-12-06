@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SiteAnalysis",
+  "type": "object",
+  "required": [
+    "site_id",
+    "site_type",
+    "roles",
+    "scenarios"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "site_id": {
+      "type": "string"
+    },
+    "site_type": {
+      "type": "string"
+    },
+    "roles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "description"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "importance",
+          "goal",
+          "expected_steps"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "importance": {
+            "enum": [
+              "alta",
+              "media",
+              "baja"
+            ]
+          },
+          "goal": {
+            "type": "string"
+          },
+          "expected_steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "intent"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "intent": {
+                  "type": "string"
+                },
+                "expected_tool": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
