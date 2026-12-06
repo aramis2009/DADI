@@ -16,6 +16,9 @@ export type AgentConfig = {
   temperature?: number;
   toolChoice?: "auto" | "required" | "none";
   tools?: string[];
+  // A voice_id the workspace can access (library voices must be added to the account first) or a
+  // built-in name. Unset keeps Eleven's default voice.
+  voice?: string;
 };
 
 // `interruptResponse` is only for a live caller: scripted turns never talk over the agent.
@@ -100,6 +103,7 @@ export function buildSession(agent: AgentConfig, tools: McpTool[], mode: Session
         // "bursty" hung a response in testing on 2026-12-06; "realtime" did not.
         pacing: "realtime",
       },
+      ...(agent.voice ? { output: { voice: agent.voice } } : {}),
     };
   }
   return session;

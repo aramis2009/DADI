@@ -566,6 +566,10 @@ await test("live: audio clock and session config", () => {
   assert.deepEqual(liveSession.output_modalities, ["audio"]);
   assert.deepEqual(liveSession.tools, [{ type: "function", name: "crear_pedido", description: "Crea un pedido", parameters: { type: "object" } }]);
   assert.equal((buildSession(agent, tools, { audio: false }) as { audio?: unknown }).audio, undefined);
+  // A configured voice goes to the audio output; without one Eleven keeps its default voice.
+  const voiced = buildSession({ ...agent, voice: "fer-id" }, tools, { audio: true }) as { audio: { output?: { voice: string } } };
+  assert.deepEqual(voiced.audio.output, { voice: "fer-id" });
+  assert.equal((buildSession(agent, tools, { audio: true }) as { audio: { output?: unknown } }).audio.output, undefined);
 });
 
 console.log(`\nselftest: ${n} passed`);
