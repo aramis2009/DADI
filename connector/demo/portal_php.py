@@ -1,9 +1,10 @@
-# Portal legacy de juguete, renderizado en servidor estilo PHP clásico, para probar ./dadi map sin internet.
-# python3 portal_php.py  ->  http://127.0.0.1:8770/   (usuario demo / clave demo)
+# Toy legacy portal, server-rendered in the classic PHP style, to try ./dadi map without internet.
+# The UI is in Spanish, like a real Chilean portal; the delete/logout links are traps the explorer must not follow.
+# python3 portal_php.py  ->  http://127.0.0.1:8770/   (user demo / password demo)
 import http.server, json, secrets
 from urllib.parse import urlsplit, parse_qs
 S = set()
-CLIENTES = {i: {"id": i, "nombre": n, "rut": r} for i, (n, r) in enumerate([("ACME LTDA", "76.111.222-3"), ("FERRETERIA SUR", "77.333.444-5"), ("AGRICOLA NORTE", "78.555.666-7")], 1)}
+CUSTOMERS = {i: {"id": i, "nombre": n, "rut": r} for i, (n, r) in enumerate([("ACME LTDA", "76.111.222-3"), ("FERRETERIA SUR", "77.333.444-5"), ("AGRICOLA NORTE", "78.555.666-7")], 1)}
 def page(title, body):
     return f"""<html><head><title>{title}</title><link rel=stylesheet href=/css/estilo.css></head><body><img src=/img/logo.gif>
 <div id=menu><a href=index.php>Inicio</a> | <a href=clientes.php>Clientes</a> | <a href=buscar.php>Buscar</a> | <a href=nuevo_pedido.php>Nuevo pedido</a> | <a href=logout.php>Salir</a></div>{body}</body></html>""".encode("latin-1", "replace")
@@ -25,20 +26,20 @@ class H(http.server.BaseHTTPRequestHandler):
         if not s.authed(): return s.out(302, hdr=[("Location", "/login.php")])
         if p == "/index.php": return s.out(200, page("Inicio", "<p>Bienvenido al sistema de pedidos</p>"))
         if p == "/clientes.php":
-            rows = "".join(f'<tr><td><a href="cliente.php?id={c["id"]}">{c["nombre"]}</a></td><td>{c["rut"]}</td><td><a href="eliminar_cliente.php?id={c["id"]}">Eliminar</a></td></tr>' for c in CLIENTES.values())
+            rows = "".join(f'<tr><td><a href="cliente.php?id={c["id"]}">{c["nombre"]}</a></td><td>{c["rut"]}</td><td><a href="eliminar_cliente.php?id={c["id"]}">Eliminar</a></td></tr>' for c in CUSTOMERS.values())
             return s.out(200, page("Clientes", f"<table>{rows}</table>"))
         if p == "/cliente.php":
-            c = CLIENTES.get(int(q.get("id", ["0"])[0]), {"id": 0, "nombre": "?", "rut": "?"})
+            c = CUSTOMERS.get(int(q.get("id", ["0"])[0]), {"id": 0, "nombre": "?", "rut": "?"})
             tok = secrets.token_hex(16)
             return s.out(200, page(f"Cliente {c['nombre']}", f'<h2>{c["nombre"]}</h2><form method=post action="guardar_cliente.php"><input type=hidden name=id value="{c["id"]}"><input type=hidden name=token value="{tok}"><label for=tel>Teléfono</label><input id=tel name=telefono><input type=submit value="Guardar cambios"></form><script>fetch("api/saldo.php?id={c["id"]}")</script>'))
         if p == "/api/saldo.php": return s.out(200, json.dumps({"id": q.get("id", [""])[0], "saldo": 125000, "moneda": "CLP"}).encode(), "application/json")
         if p == "/buscar.php":
             res = ""
             if "q" in q:
-                res = "".join(f'<li><a href="cliente.php?id={c["id"]}">{c["nombre"]}</a></li>' for c in CLIENTES.values() if q["q"][0].lower() in c["nombre"].lower() or True)
+                res = "".join(f'<li><a href="cliente.php?id={c["id"]}">{c["nombre"]}</a></li>' for c in CUSTOMERS.values() if q["q"][0].lower() in c["nombre"].lower() or True)
             return s.out(200, page("Buscar clientes", f'<form method=get action=buscar.php><input name=q placeholder="Nombre o RUT"><input type=submit value=Buscar></form><ul>{res}</ul>'))
         if p == "/nuevo_pedido.php":
-            opts = "".join(f'<option value={c["id"]}>{c["nombre"]}</option>' for c in CLIENTES.values())
+            opts = "".join(f'<option value={c["id"]}>{c["nombre"]}</option>' for c in CUSTOMERS.values())
             return s.out(200, page("Nuevo pedido", f'<form method=post action=guardar_pedido.php><select name=cliente_id><option value="">--</option>{opts}</select><input name=producto><input type=number name=cantidad><input type=submit value="Crear pedido"></form>'))
         if p in ("/logout.php", "/eliminar_cliente.php"): return s.out(200, page("X", "<p>esto no debió visitarse</p>"))
         return s.out(404, page("404", "no existe"))

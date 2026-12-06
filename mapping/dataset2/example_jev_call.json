@@ -1,0 +1,57 @@
+{
+  "model": "typesafe/jev-latest",
+  "state": "{\"person_task\": \"# Real job: admissions clerk at a medical center\\n\\n**Systems**: medical scheduling in Java JSF/PrimeFaces (everything is an AJAX POST to the same `.xhtml` with `javax.faces.ViewState`), a cashier module in classic PHP (`boleta.php?accion=...`, csrf token in a hidden input) and a REST JSON service to validate health insurance (FONASA/ISAPRE). No public API. Fictitious data; the portal UI is in Spanish.\\n\\n**What the person does in a workday**:\\n1. Logs in.\\n2. A patient arrives: searches her by RUT, opens her record and updates phone and email.\\n3. Validates her health insurance (FONASA/ISAPRE).\\n4. Books her an appointment: picks specialty and professional, searches available slots and books.\\n5. Takes a phone call: reschedules another patient's appointment and cancels another one.\\n6. Charges the copay at the cashier: issues the receipt (boleta) and prints it.\\n7. Registers a new patient who had no record (validating their health insurance).\\n8. Exports the day's schedule for the head of admissions.\\n9. Logs out.\\n\\n**Business actions**:\\nlog in, search patient, view patient record, update patient data, validate health insurance, search available slots, book appointment, view patient bookings, reschedule appointment, cancel appointment, issue receipt, print receipt, register new patient, export day schedule, log out\\n\", \"request\": {\"method\": \"POST\", \"url\": \"sistemas.centromedico-ejemplo.cl/agenda/agenda/reservar.xhtml\", \"query\": {}, \"relevant_headers\": {\"faces-request\": \"partial/ajax\", \"x-requested-with\": \"XMLHttpRequest\", \"accept\": \"application/xml, text/xml, */*; q=0.01\"}, \"body\": {\"javax.faces.partial.ajax\": \"true\", \"javax.faces.source\": \"frmMain:tblHoras\", \"javax.faces.partial.execute\": \"frmMain:tblHoras\", \"javax.faces.partial.render\": \"frmMain:pnlSeleccion\", \"javax.faces.behavior.event\": \"rowSelect\", \"javax.faces.partial.event\": \"rowSelect\", \"frmMain\": \"frmMain\", \"frmMain:tblHoras_instantSelection\": \"BLQ-99812\", \"javax.faces.ViewState\": \"-8534027367177742455:8998978075785176936\"}}, \"response\": {\"status\": 200, \"summary\": \"{\\\"title\\\": null, \\\"visible_text\\\": \\\"Seleccionada 09/12 10:15\\\", \\\"hidden_inputs\\\": []}\"}, \"triggering_ui_action\": null, \"prev_request\": \"POST /agenda/agenda/reservar.xhtml\", \"next_request\": \"POST /agenda/agenda/reservar.xhtml\"}",
+  "questions": {
+    "role": {
+      "type": "choice",
+      "instructions": "What role does this HTTP request play in the person's job?",
+      "criteria": {
+        "business_write": "Changes business data: creates, modifies, deletes, submits, attaches, approves or voids something.",
+        "business_read": "Fetches business data the person needs: search, list, detail, download, report.",
+        "auth": "Log in or log out, tokens, session refresh.",
+        "form_page": "Loads a screen or form whose content (tokens, hidden fields, ids) is needed by the next step.",
+        "ui_support": "Interface helper: dependent dropdowns, UI autocomplete, menus, opening modals, translations, visual paging.",
+        "noise": "Telemetry, keepalive, polling, counters, assets, or nothing useful to automate."
+      }
+    },
+    "critical": {
+      "type": "noul",
+      "instructions": "Must this request be replayed (or its response used) for an agent to do the person's job over HTTP, without the user interface?"
+    },
+    "verb": {
+      "type": "choice",
+      "instructions": "Regardless of the HTTP method, what real operation does this request perform on the data?",
+      "criteria": {
+        "create": "Creates a new record.",
+        "read": "Only queries or downloads data.",
+        "update": "Modifies an existing record, including a status change.",
+        "delete": "Deletes or voids a record.",
+        "auth": "Session.",
+        "none": "Not a business operation."
+      }
+    },
+    "business_action": {
+      "type": "choice",
+      "instructions": "Which of the person's business actions does this request belong to?",
+      "criteria": {
+        "a0": "log in",
+        "a1": "search patient",
+        "a2": "view patient record",
+        "a3": "update patient data",
+        "a4": "validate health insurance",
+        "a5": "search available slots",
+        "a6": "book appointment",
+        "a7": "view patient bookings",
+        "a8": "reschedule appointment",
+        "a9": "cancel appointment",
+        "a10": "issue receipt",
+        "a11": "print receipt",
+        "a12": "register new patient",
+        "a13": "export day schedule",
+        "a14": "log out",
+        "none": "No business action."
+      }
+    }
+  },
+  "session_id": "dadi-mapping"
+}

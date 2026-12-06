@@ -1,0 +1,398 @@
+{
+  "site": "127.0.0.1:8765",
+  "origin": "http://127.0.0.1:8765",
+  "decided_by": "baseline",
+  "stats": {
+    "har_entries": 22,
+    "after_universal_rules": 20,
+    "dropped": {
+      "static": 2
+    },
+    "critical": 5,
+    "passes": 1,
+    "jev_cost": 0
+  },
+  "login": {
+    "har_index": 7,
+    "page": "http://127.0.0.1:8765/",
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/api/auth/login",
+    "content_type": "application/json",
+    "body_kind": "json",
+    "fields": {
+      "body.user": {
+        "field": "user",
+        "location": "body",
+        "sample": "<secret>",
+        "kind": "secret"
+      },
+      "body.pass": {
+        "field": "pass",
+        "location": "body",
+        "sample": "<secret>",
+        "kind": "secret"
+      }
+    },
+    "headers": {
+      "accept": "*/*",
+      "content-type": "application/json"
+    }
+  },
+  "actions": {
+    "navigation to /": {
+      "action_id": "127_0_0_1_8765__read_i18n",
+      "usage_pct": 25.0,
+      "count": 1,
+      "passes": 1,
+      "verb": "read",
+      "steps": [
+        {
+          "har_index": 3,
+          "method": "GET",
+          "url": "http://127.0.0.1:8765/api/i18n",
+          "recorded_url": "http://127.0.0.1:8765/api/i18n?lang=es",
+          "query": [
+            "lang"
+          ],
+          "path_template": "/api/i18n",
+          "content_type": null,
+          "body_kind": null,
+          "headers": {
+            "accept": "*/*"
+          },
+          "referer": "http://127.0.0.1:8765/",
+          "page": null,
+          "verb": "read",
+          "role": "business_read",
+          "p_critical": 0.7,
+          "decided_by": "baseline",
+          "critical_reason": null,
+          "body": null,
+          "ui_trigger": "navigation to /",
+          "status": 200,
+          "response": {
+            "mime": "application/json",
+            "bytes": 17,
+            "title": null
+          },
+          "fields": {
+            "query.lang": {
+              "field": "lang",
+              "location": "query",
+              "sample": "es",
+              "values": [
+                "es"
+              ],
+              "kind": "parameter",
+              "label": ""
+            }
+          },
+          "depends_on": []
+        }
+      ]
+    },
+    "search product": {
+      "action_id": "127_0_0_1_8765__read_products",
+      "usage_pct": 25.0,
+      "count": 1,
+      "passes": 1,
+      "verb": "read",
+      "steps": [
+        {
+          "har_index": 11,
+          "method": "GET",
+          "url": "http://127.0.0.1:8765/api/products",
+          "recorded_url": "http://127.0.0.1:8765/api/products?q=pallet",
+          "query": [
+            "q"
+          ],
+          "path_template": "/api/products",
+          "content_type": null,
+          "body_kind": null,
+          "headers": {
+            "accept": "*/*",
+            "authorization": "Bearer tok_051d2d428e76448481a8cbaec8bff025"
+          },
+          "referer": "http://127.0.0.1:8765/",
+          "page": null,
+          "verb": "read",
+          "role": "business_read",
+          "p_critical": 0.7,
+          "decided_by": "baseline",
+          "critical_reason": null,
+          "body": null,
+          "ui_trigger": "intent: search product",
+          "status": 200,
+          "response": {
+            "mime": "application/json",
+            "bytes": 66,
+            "title": null
+          },
+          "fields": {
+            "query.q": {
+              "field": "q",
+              "location": "query",
+              "sample": "pallet",
+              "values": [
+                "pallet"
+              ],
+              "kind": "parameter",
+              "label": ""
+            },
+            "header.authorization": {
+              "field": "authorization",
+              "location": "header",
+              "sample": "<opaque>",
+              "prefix": "Bearer ",
+              "kind": "session",
+              "source": "token"
+            }
+          },
+          "depends_on": [
+            {
+              "field": "header.authorization",
+              "from_har_index": 7,
+              "response_path": "token",
+              "in_operation": false
+            }
+          ]
+        }
+      ]
+    },
+    "create order": {
+      "action_id": "127_0_0_1_8765__create_orders",
+      "usage_pct": 25.0,
+      "count": 1,
+      "passes": 1,
+      "verb": "create",
+      "steps": [
+        {
+          "har_index": 15,
+          "method": "POST",
+          "url": "http://127.0.0.1:8765/api/orders",
+          "recorded_url": "http://127.0.0.1:8765/api/orders",
+          "query": [],
+          "path_template": "/api/orders",
+          "content_type": "application/json",
+          "body_kind": "json",
+          "headers": {
+            "accept": "*/*",
+            "authorization": "Bearer tok_051d2d428e76448481a8cbaec8bff025",
+            "x-csrf-token": "csrf_ef7581a7a005"
+          },
+          "referer": "http://127.0.0.1:8765/",
+          "page": null,
+          "verb": "create",
+          "role": "business_write",
+          "p_critical": 0.85,
+          "decided_by": "baseline",
+          "critical_reason": null,
+          "body": {
+            "sku": "SKU-77812",
+            "qty": 2
+          },
+          "ui_trigger": "intent: create order",
+          "status": 201,
+          "response": {
+            "mime": "application/json",
+            "bytes": 73,
+            "title": null
+          },
+          "fields": {
+            "body.sku": {
+              "field": "sku",
+              "location": "body",
+              "sample": "SKU-77812",
+              "values": [
+                "SKU-77812"
+              ],
+              "kind": "parameter",
+              "origin": "previous_response",
+              "label": ""
+            },
+            "body.qty": {
+              "field": "qty",
+              "location": "body",
+              "sample": 2,
+              "values": [
+                "2"
+              ],
+              "kind": "parameter",
+              "label": ""
+            },
+            "header.authorization": {
+              "field": "authorization",
+              "location": "header",
+              "sample": "<opaque>",
+              "prefix": "Bearer ",
+              "kind": "session",
+              "source": "token"
+            },
+            "header.x-csrf-token": {
+              "field": "x-csrf-token",
+              "location": "header",
+              "sample": "<opaque>",
+              "prefix": "",
+              "kind": "session",
+              "source": "csrf"
+            }
+          },
+          "depends_on": [
+            {
+              "field": "body.sku",
+              "from_har_index": 11,
+              "response_path": "items[0].sku",
+              "in_operation": false
+            },
+            {
+              "field": "header.authorization",
+              "from_har_index": 7,
+              "response_path": "token",
+              "in_operation": false
+            },
+            {
+              "field": "header.x-csrf-token",
+              "from_har_index": 7,
+              "response_path": "csrf",
+              "in_operation": false
+            }
+          ]
+        }
+      ]
+    },
+    "cancel order": {
+      "action_id": "127_0_0_1_8765__delete_orders",
+      "usage_pct": 25.0,
+      "count": 1,
+      "passes": 1,
+      "verb": "delete",
+      "steps": [
+        {
+          "har_index": 19,
+          "method": "DELETE",
+          "url": "http://127.0.0.1:8765/api/orders/{id}",
+          "recorded_url": "http://127.0.0.1:8765/api/orders/19d2449c-f9e9-4852-bde8-2a26cf41e1ca",
+          "query": [],
+          "path_template": "/api/orders/{id}",
+          "content_type": null,
+          "body_kind": null,
+          "headers": {
+            "accept": "*/*",
+            "authorization": "Bearer tok_051d2d428e76448481a8cbaec8bff025",
+            "x-csrf-token": "csrf_ef7581a7a005"
+          },
+          "referer": "http://127.0.0.1:8765/",
+          "page": null,
+          "verb": "delete",
+          "role": "business_write",
+          "p_critical": 0.85,
+          "decided_by": "baseline",
+          "critical_reason": null,
+          "body": null,
+          "ui_trigger": "intent: cancel order",
+          "status": 200,
+          "response": {
+            "mime": "application/json",
+            "bytes": 12,
+            "title": null
+          },
+          "fields": {
+            "path.3": {
+              "field": "order_id",
+              "location": "path",
+              "position": 3,
+              "sample": "19d2449c-f9e9-4852-bde8-2a26cf41e1ca",
+              "kind": "parameter",
+              "label": ""
+            },
+            "header.authorization": {
+              "field": "authorization",
+              "location": "header",
+              "sample": "<opaque>",
+              "prefix": "Bearer ",
+              "kind": "session",
+              "source": "token"
+            },
+            "header.x-csrf-token": {
+              "field": "x-csrf-token",
+              "location": "header",
+              "sample": "<opaque>",
+              "prefix": "",
+              "kind": "session",
+              "source": "csrf"
+            }
+          },
+          "depends_on": [
+            {
+              "field": "path",
+              "from_har_index": 15,
+              "response_path": "order_id",
+              "in_operation": false
+            },
+            {
+              "field": "header.authorization",
+              "from_har_index": 7,
+              "response_path": "token",
+              "in_operation": false
+            },
+            {
+              "field": "header.x-csrf-token",
+              "from_har_index": 7,
+              "response_path": "csrf",
+              "in_operation": false
+            }
+          ]
+        }
+      ]
+    },
+    "log in": {
+      "action_id": "127_0_0_1_8765__auth_auth_login",
+      "usage_pct": 0,
+      "count": 1,
+      "passes": 1,
+      "verb": "auth",
+      "steps": [
+        {
+          "har_index": 7,
+          "method": "POST",
+          "url": "http://127.0.0.1:8765/api/auth/login",
+          "recorded_url": "http://127.0.0.1:8765/api/auth/login",
+          "query": [],
+          "path_template": "/api/auth/login",
+          "content_type": "application/json",
+          "body_kind": "json",
+          "headers": {},
+          "referer": "http://127.0.0.1:8765/",
+          "page": "http://127.0.0.1:8765/",
+          "verb": "auth",
+          "role": "auth",
+          "p_critical": 1.0,
+          "decided_by": "baseline",
+          "critical_reason": null,
+          "body": {
+            "user": "<secret>",
+            "pass": "<secret>"
+          },
+          "ui_trigger": "intent: log in",
+          "status": 200,
+          "response": {},
+          "fields": {
+            "body.user": {
+              "field": "user",
+              "location": "body",
+              "sample": "<secret>",
+              "kind": "secret"
+            },
+            "body.pass": {
+              "field": "pass",
+              "location": "body",
+              "sample": "<secret>",
+              "kind": "secret"
+            }
+          },
+          "depends_on": []
+        }
+      ]
+    }
+  }
+}

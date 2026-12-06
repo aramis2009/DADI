@@ -1,8 +1,11 @@
-// Script que se inyecta en cada página para registrar lo que hace la persona o el explorador.
+// Script injected into every page to log what the person (or the explorer) does.
 const INIT = `(() => {
+  // Typed values are never a label: a field's value is the person's data (and a password field's value is the password).
+  const isButton = el => el.tagName === 'BUTTON' || (el.tagName === 'INPUT' && /^(submit|button|reset|image)$/i.test(el.type || ''));
   const label = el => {
     if (!el) return '';
-    const t = (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('title') || el.name || el.id || '').trim();
+    const value = isButton(el) ? el.value : '';
+    const t = (el.innerText || value || el.getAttribute('aria-label') || el.getAttribute('title') || el.name || el.id || '').trim();
     return t.replace(/\\s+/g, ' ').slice(0, 80);
   };
   const desc = el => {

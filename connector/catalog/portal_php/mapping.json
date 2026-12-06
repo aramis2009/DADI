@@ -1,97 +1,426 @@
 {
-  "site": "127.0.0.1",
+  "site": "127.0.0.1:8770",
+  "origin": "http://127.0.0.1:8770",
   "decided_by": "baseline",
   "stats": {
     "har_entries": 40,
-    "tras_reglas_universales": 16,
-    "descartadas": {
-      "estatico": 24
+    "after_universal_rules": 16,
+    "dropped": {
+      "static": 24
     },
-    "criticas": 8,
-    "costo_jev": 0
+    "critical": 8,
+    "passes": 1,
+    "jev_cost": 0
   },
-  "acciones": {
-    "intención: iniciar sesión": {
-      "uso_pct": 25.0,
-      "veces": 1,
-      "verbo": "auth",
-      "pasos": [
-        {
-          "har_index": 3,
-          "method": "POST",
-          "url": "http://127.0.0.1:8770/login.php",
-          "query": [],
-          "verb": "auth",
-          "role": "auth",
-          "p_critical": 0.8,
-          "decided_by": "baseline",
-          "critical_reason": null,
-          "body": {
-            "usuario": "demo",
-            "clave": "demo"
-          },
-          "ui_trigger": "intención: iniciar sesión",
-          "depends_on": []
-        }
-      ]
+  "login": {
+    "har_index": 3,
+    "page": "http://127.0.0.1:8770/",
+    "method": "POST",
+    "url": "http://127.0.0.1:8770/login.php",
+    "content_type": "application/x-www-form-urlencoded",
+    "body_kind": "form",
+    "fields": {
+      "body.usuario": {
+        "field": "usuario",
+        "location": "body",
+        "sample": "<secret>",
+        "kind": "secret"
+      },
+      "body.clave": {
+        "field": "clave",
+        "location": "body",
+        "sample": "<secret>",
+        "kind": "secret"
+      }
     },
-    "buscar cliente": {
-      "uso_pct": 75.0,
-      "veces": 3,
-      "verbo": "read",
-      "pasos": [
+    "headers": {
+      "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+      "content-type": "application/x-www-form-urlencoded"
+    }
+  },
+  "actions": {
+    "intent: form \"Buscar\" GET /buscar.php": {
+      "action_id": "127_0_0_1_8770__read_buscar",
+      "usage_pct": 50.0,
+      "count": 1,
+      "passes": 1,
+      "verb": "read",
+      "steps": [
         {
           "har_index": 19,
           "method": "GET",
           "url": "http://127.0.0.1:8770/buscar.php",
+          "recorded_url": "http://127.0.0.1:8770/buscar.php?q=11.111.111-1",
           "query": [
             "q"
           ],
+          "path_template": "/buscar.php",
+          "content_type": null,
+          "body_kind": null,
+          "headers": {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+          },
+          "referer": "http://127.0.0.1:8770/buscar.php",
+          "page": null,
           "verb": "read",
           "role": "business_read",
           "p_critical": 0.7,
           "decided_by": "baseline",
           "critical_reason": null,
           "body": null,
-          "ui_trigger": "intención: formulario \"Buscar\" GET /buscar.php",
+          "ui_trigger": "intent: form \"Buscar\" GET /buscar.php",
+          "status": 200,
+          "response": {
+            "mime": "text/html; charset=ISO-8859-1",
+            "bytes": 606,
+            "title": "Buscar clientes"
+          },
+          "fields": {
+            "query.q": {
+              "field": "q",
+              "location": "query",
+              "sample": "11.111.111-1",
+              "values": [
+                "11.111.111-1"
+              ],
+              "kind": "parameter",
+              "label": ""
+            }
+          },
           "depends_on": []
-        },
+        }
+      ]
+    },
+    "intent: view /cliente.php?id={…}": {
+      "action_id": "127_0_0_1_8770__read_saldo",
+      "usage_pct": 50.0,
+      "count": 1,
+      "passes": 1,
+      "verb": "read",
+      "steps": [
         {
           "har_index": 28,
           "method": "GET",
           "url": "http://127.0.0.1:8770/cliente.php",
+          "recorded_url": "http://127.0.0.1:8770/cliente.php?id=1",
           "query": [
             "id"
           ],
+          "path_template": "/cliente.php",
+          "content_type": null,
+          "body_kind": null,
+          "headers": {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+          },
+          "referer": null,
+          "page": null,
           "verb": "read",
           "role": "business_read",
           "p_critical": 0.7,
           "decided_by": "baseline",
           "critical_reason": null,
           "body": null,
-          "ui_trigger": "intención: ver /cliente.php?id={…}",
+          "ui_trigger": "intent: view /cliente.php?id={…}",
+          "status": 200,
+          "response": {
+            "mime": "text/html; charset=ISO-8859-1",
+            "bytes": 654,
+            "title": "Cliente ACME LTDA"
+          },
+          "fields": {
+            "query.id": {
+              "field": "id",
+              "location": "query",
+              "sample": "1",
+              "values": [
+                "1",
+                "2",
+                "3"
+              ],
+              "kind": "parameter",
+              "label": ""
+            }
+          },
           "depends_on": []
         },
         {
           "har_index": 31,
           "method": "GET",
           "url": "http://127.0.0.1:8770/api/saldo.php",
+          "recorded_url": "http://127.0.0.1:8770/api/saldo.php?id=1",
           "query": [
             "id"
           ],
+          "path_template": "/api/saldo.php",
+          "content_type": null,
+          "body_kind": null,
+          "headers": {
+            "accept": "*/*"
+          },
+          "referer": "http://127.0.0.1:8770/cliente.php?id=1",
+          "page": null,
           "verb": "read",
           "role": "business_read",
           "p_critical": 0.7,
           "decided_by": "baseline",
           "critical_reason": null,
           "body": null,
-          "ui_trigger": "intención: ver /cliente.php?id={…}",
+          "ui_trigger": "intent: view /cliente.php?id={…}",
+          "status": 200,
+          "response": {
+            "mime": "application/json",
+            "bytes": 45,
+            "title": null
+          },
+          "fields": {
+            "query.id": {
+              "field": "id",
+              "location": "query",
+              "sample": "1",
+              "values": [
+                "1",
+                "2",
+                "3"
+              ],
+              "kind": "parameter",
+              "label": ""
+            }
+          },
+          "depends_on": []
+        },
+        {
+          "har_index": 32,
+          "method": "GET",
+          "url": "http://127.0.0.1:8770/cliente.php",
+          "recorded_url": "http://127.0.0.1:8770/cliente.php?id=2",
+          "query": [
+            "id"
+          ],
+          "path_template": "/cliente.php",
+          "content_type": null,
+          "body_kind": null,
+          "headers": {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+          },
+          "referer": null,
+          "page": null,
+          "verb": "read",
+          "role": "business_read",
+          "p_critical": 0.7,
+          "decided_by": "baseline",
+          "critical_reason": null,
+          "body": null,
+          "ui_trigger": "intent: view /cliente.php?id={…}",
+          "status": 200,
+          "response": {
+            "mime": "text/html; charset=ISO-8859-1",
+            "bytes": 664,
+            "title": "Cliente FERRETERIA SUR"
+          },
+          "fields": {
+            "query.id": {
+              "field": "id",
+              "location": "query",
+              "sample": "2",
+              "values": [
+                "1",
+                "2",
+                "3"
+              ],
+              "kind": "parameter",
+              "label": ""
+            }
+          },
+          "depends_on": []
+        },
+        {
+          "har_index": 35,
+          "method": "GET",
+          "url": "http://127.0.0.1:8770/api/saldo.php",
+          "recorded_url": "http://127.0.0.1:8770/api/saldo.php?id=2",
+          "query": [
+            "id"
+          ],
+          "path_template": "/api/saldo.php",
+          "content_type": null,
+          "body_kind": null,
+          "headers": {
+            "accept": "*/*"
+          },
+          "referer": "http://127.0.0.1:8770/cliente.php?id=2",
+          "page": null,
+          "verb": "read",
+          "role": "business_read",
+          "p_critical": 0.7,
+          "decided_by": "baseline",
+          "critical_reason": null,
+          "body": null,
+          "ui_trigger": "intent: view /cliente.php?id={…}",
+          "status": 200,
+          "response": {
+            "mime": "application/json",
+            "bytes": 45,
+            "title": null
+          },
+          "fields": {
+            "query.id": {
+              "field": "id",
+              "location": "query",
+              "sample": "2",
+              "values": [
+                "1",
+                "2",
+                "3"
+              ],
+              "kind": "parameter",
+              "label": ""
+            }
+          },
+          "depends_on": []
+        },
+        {
+          "har_index": 36,
+          "method": "GET",
+          "url": "http://127.0.0.1:8770/cliente.php",
+          "recorded_url": "http://127.0.0.1:8770/cliente.php?id=3",
+          "query": [
+            "id"
+          ],
+          "path_template": "/cliente.php",
+          "content_type": null,
+          "body_kind": null,
+          "headers": {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+          },
+          "referer": null,
+          "page": null,
+          "verb": "read",
+          "role": "business_read",
+          "p_critical": 0.7,
+          "decided_by": "baseline",
+          "critical_reason": null,
+          "body": null,
+          "ui_trigger": "intent: view /cliente.php?id={…}",
+          "status": 200,
+          "response": {
+            "mime": "text/html; charset=ISO-8859-1",
+            "bytes": 664,
+            "title": "Cliente AGRICOLA NORTE"
+          },
+          "fields": {
+            "query.id": {
+              "field": "id",
+              "location": "query",
+              "sample": "3",
+              "values": [
+                "1",
+                "2",
+                "3"
+              ],
+              "kind": "parameter",
+              "label": ""
+            }
+          },
+          "depends_on": []
+        },
+        {
+          "har_index": 39,
+          "method": "GET",
+          "url": "http://127.0.0.1:8770/api/saldo.php",
+          "recorded_url": "http://127.0.0.1:8770/api/saldo.php?id=3",
+          "query": [
+            "id"
+          ],
+          "path_template": "/api/saldo.php",
+          "content_type": null,
+          "body_kind": null,
+          "headers": {
+            "accept": "*/*"
+          },
+          "referer": "http://127.0.0.1:8770/cliente.php?id=3",
+          "page": null,
+          "verb": "read",
+          "role": "business_read",
+          "p_critical": 0.7,
+          "decided_by": "baseline",
+          "critical_reason": null,
+          "body": null,
+          "ui_trigger": "intent: view /cliente.php?id={…}",
+          "status": 200,
+          "response": {
+            "mime": "application/json",
+            "bytes": 45,
+            "title": null
+          },
+          "fields": {
+            "query.id": {
+              "field": "id",
+              "location": "query",
+              "sample": "3",
+              "values": [
+                "1",
+                "2",
+                "3"
+              ],
+              "kind": "parameter",
+              "label": ""
+            }
+          },
+          "depends_on": []
+        }
+      ]
+    },
+    "log in": {
+      "action_id": "127_0_0_1_8770__auth_login",
+      "usage_pct": 0,
+      "count": 1,
+      "passes": 1,
+      "verb": "auth",
+      "steps": [
+        {
+          "har_index": 3,
+          "method": "POST",
+          "url": "http://127.0.0.1:8770/login.php",
+          "recorded_url": "http://127.0.0.1:8770/login.php",
+          "query": [],
+          "path_template": "/login.php",
+          "content_type": "application/x-www-form-urlencoded",
+          "body_kind": "form",
+          "headers": {},
+          "referer": "http://127.0.0.1:8770/",
+          "page": "http://127.0.0.1:8770/",
+          "verb": "auth",
+          "role": "auth",
+          "p_critical": 1.0,
+          "decided_by": "baseline",
+          "critical_reason": null,
+          "body": {
+            "usuario": "<secret>",
+            "clave": "<secret>"
+          },
+          "ui_trigger": "intent: log in",
+          "status": 302,
+          "response": {},
+          "fields": {
+            "body.usuario": {
+              "field": "usuario",
+              "location": "body",
+              "sample": "<secret>",
+              "kind": "secret"
+            },
+            "body.clave": {
+              "field": "clave",
+              "location": "body",
+              "sample": "<secret>",
+              "kind": "secret"
+            }
+          },
           "depends_on": []
         }
       ]
     }
   },
-  "formularios_sin_ejecutar": [
+  "unexecuted_forms": [
     {
       "page": "http://127.0.0.1:8770/nuevo_pedido.php",
       "page_title": "Nuevo pedido",
@@ -124,7 +453,8 @@
         }
       ],
       "hidden_fields": [],
-      "executed": false
+      "executed": false,
+      "action_id": "127_0_0_1_8770__write_guardar_pedido"
     },
     {
       "page": "http://127.0.0.1:8770/cliente.php?id=1",
@@ -151,7 +481,8 @@
         "id",
         "token"
       ],
-      "executed": false
+      "executed": false,
+      "action_id": "127_0_0_1_8770__write_guardar_cliente"
     }
   ]
 }

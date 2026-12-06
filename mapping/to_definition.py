@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""mapping.json (salida de mapper.py) -> integration definition v2 del equipo (docs/03-integration-definition.md)
-+ replay.json (lo que ejecuta dadi-run).
+"""mapping.json (mapper.py output) -> the team's integration definition v2 (docs/03-integration-definition.md)
++ replay.json (what dadi-run executes).
 
-Cada acción de negocio crítica pasa a ser una `operation`. `effect` sale del verbo que decidió Jev
-(create/update/delete -> write; read -> read). El login no es una operation: lo hace el runner con la credencial.
+Each critical business action becomes an `operation`. `effect` comes from the verb Jev decided
+(create/update/delete -> write; read -> read). The login is not an operation: the runner does it with the credential.
 
-inputSchema: solo los campos que la persona escribió (tipo "parametro" del mapper), con el nombre de su etiqueta
-visible. Los combos con opciones fijas van como enum con el texto que ve la persona (dadi-run lo traduce al valor).
-En escrituras, los campos que siempre se llenaron son required. Lo demás (ViewState, tokens, ids que vienen de
-respuestas anteriores, botones) lo resuelve dadi-run solo.
+inputSchema: only the fields the person typed (kind "parameter" in the mapper), named after their visible label.
+Fixed dropdowns become an enum with the text the person sees (dadi-run maps it to the option value).
+In writes, fields that were always filled are required. Everything else (ViewState, tokens, ids that come from
+earlier responses, buttons) is resolved by dadi-run on its own.
 
-Por qué transport "cli" y no "http": el transport http del host manda JSON en el body, no manda query string en
-GET, no maneja cookies de sesión ni formularios urlencoded/ViewState, y exige https. Un sitio legacy necesita todo eso.
-La credencial llega como DADI_<SITIO>_SECRET con el formato "usuario:clave".
+Why transport "cli" and not "http": the host's http transport sends JSON in the body, sends no query string on GET,
+handles no session cookies or urlencoded/ViewState forms, and requires https. A legacy site needs all of that.
+The credential arrives as DADI_<SITE>_SECRET in the form "user:password".
 
-Uso: python3 to_definition.py <capture_dir>   (lee mapping.json, escribe integration_definition.json y replay.json)
+Usage: python3 to_definition.py <capture_dir>   (reads mapping.json, writes integration_definition.json and replay.json)
 """
 import json, os, re, sys, unicodedata
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import universal as U  # noqa: E402
 from datetime import date
 from urllib.parse import urlsplit
 
@@ -27,7 +30,7 @@ SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><title>Legac
 
 def slug(text, maxlen=60):
     t = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
-    t = re.sub(r"^(intenci[oó]n|intencion):\s*", "", t)
+    t = re.sub(r"^(intent|intenci[oó]n|intencion):\s*", "", t)
     t = re.sub(r"\(.*?\)", "", t)
     t = re.sub(r"[^a-z0-9]+", "_", t).strip("_")
     return (t or "op")[:maxlen].strip("_")
@@ -38,15 +41,15 @@ def clean_field(name):
     base = re.split(r"[$:.]", name)[-1]
     base = re.sub(r"\[\d+\]", "", base)
     base = re.sub(r"_input$", "", base)
-    return re.sub(r"[^A-Za-z0-9_]", "_", base) or "campo"
+    return re.sub(r"[^A-Za-z0-9_]", "_", base) or "field"
 
 
 def prop_name(f):
     if f.get("label") and len(slug(f["label"], 40)) >= 2:
         return slug(f["label"], 40)
-    if f["donde"] == "path":
-        return slug(f["campo"], 40)
-    return clean_field(f["campo"])
+    if f["location"] == "path":
+        return slug(f["field"], 40)
+    return clean_field(f["field"])
 
 
 def json_type(v):
@@ -60,16 +63,16 @@ def json_type(v):
 
 
 def enum_for(f, samples, drop_empty=False):
-    opts = [o for o in f.get("opciones") or [] if o.get("valor") is not None and not (drop_empty and o.get("valor") == "")]
+    opts = [o for o in f.get("options") or [] if o.get("value") is not None and not (drop_empty and o.get("value") == "")]
     if not opts or len(opts) > 100:
         return None
-    values = {o["valor"] for o in opts}
+    values = {o["value"] for o in opts}
     if any(str(s) not in values for s in samples if s not in (None, "")):
-        return None   # combo dependiente: sus opciones cambian según otro campo, no se fija
-    labels = [o["texto"] or o["valor"] for o in opts]
+        return None   # dependent dropdown: its options change with another field, so no enum
+    labels = [o["text"] or o["value"] for o in opts]
     if len(set(labels)) == len(labels) and all(labels):
         return labels
-    return [o["valor"] for o in opts]
+    return [o["value"] for o in opts]
 
 
 def build(mapping):
@@ -79,54 +82,54 @@ def build(mapping):
     origin_https = f"https://{site}"
     real_origin = mapping.get("origin") or origin_https
     ops, replay, caps = {}, {}, []
-    for name, act in mapping["acciones"].items():
-        steps = [s for s in act["pasos"] if s["role"] != "auth"]
+    for name, act in mapping["actions"].items():
+        steps = [s for s in act["steps"] if s["role"] != "auth"]
         if not steps or all(s["role"] in ("noise", "ui_support") for s in steps):
             continue
-        effect = "write" if act["verbo"] in WRITE_VERBS or any(s["verb"] in WRITE_VERBS for s in steps) else "read"
-        opname = slug(name)
+        effect = "write" if act["verb"] in WRITE_VERBS or any(s["verb"] in WRITE_VERBS for s in steps) else "read"
+        opname = act.get("action_id") or slug(name)   # the operation id IS the action_id (older mapping.json: the name)
         while opname in ops:
             opname += "_2"
-        # 1) agrupar campos parámetro: el mismo campo en varios pasos, o dos campos que en todas las pasadas
-        #    llevan el mismo valor (p. ej. el RUT que va al servicio JSON y al formulario), son un solo input
+        # 1) group parameter fields: the same field in several steps, or two fields that carry the same value in
+        #    every pass (e.g. the RUT sent to the JSON service and to the form), are a single input
         groups = []
         for i, st in enumerate(steps):
-            for key, f in st["campos"].items():
-                if f["tipo"] != "parametro":
+            for key, f in st["fields"].items():
+                if f["kind"] != "parameter":
                     continue
-                vals = [str(x) for x in (f.get("valores") or [f.get("muestra")])]
-                g = next((g for g in groups if (f["donde"], f["campo"]) in g["raw"]), None)
+                vals = [str(x) for x in (f.get("values") or [f.get("sample")])]
+                g = next((g for g in groups if (f["location"], f["field"]) in g["raw"]), None)
                 if g is None:
                     g = next((g for g in groups if g["vals"] == vals and (len(vals) >= 2 or len(vals[0]) >= 6)
                               and vals[0] not in ("", "None")), None)
                 if g is None:
                     g = {"raw": set(), "vals": vals, "fields": [], "targets": []}
                     groups.append(g)
-                g["raw"].add((f["donde"], f["campo"]))
+                g["raw"].add((f["location"], f["field"]))
                 g["fields"].append((st, f))
                 g["targets"].append([i, key])
-        # 2) nombre (la etiqueta visible manda), tipo, enum y si es obligatorio
+        # 2) name (the visible label wins), type, enum and whether it is required
         props, inputs = {}, {}
         for g in groups:
             st0, f0 = next(((st, f) for st, f in g["fields"] if f.get("label")), g["fields"][0])
             prop = prop_name(f0)
             while prop in props:
                 prop += "_2"
-            samples = [x for x in (f0.get("valores") or [f0.get("muestra")])]
-            sch = {"type": json_type(f0.get("muestra")) if f0["donde"] == "body" and st0.get("body_kind") == "json" else "string"}
-            sel = next((f for _, f in g["fields"] if f.get("opciones")), None)
+            samples = [x for x in (f0.get("values") or [f0.get("sample")])]
+            sch = {"type": json_type(f0.get("sample")) if f0["location"] == "body" and st0.get("body_kind") == "json" else "string"}
+            sel = next((f for _, f in g["fields"] if f.get("options")), None)
             if sel:
-                en = enum_for(sel, sel.get("valores") or [sel.get("muestra")], drop_empty=effect == "write")
+                en = enum_for(sel, sel.get("values") or [sel.get("sample")], drop_empty=effect == "write")
                 if en:
                     sch["enum"] = en
             props[prop] = sch
             always = all(x not in (None, "", "None") for x in samples)
-            key_like = any(f["donde"] == "path" or f.get("origen") == "respuesta_anterior" for _, f in g["fields"])
-            inputs[prop] = {"campo": f0["campo"], "donde": f0["donde"], "label": f0.get("label") or "", "targets": g["targets"],
-                            "muestra": f0.get("muestra"), "valores": f0.get("valores"), "opciones": (sel or {}).get("opciones"),
+            key_like = any(f["location"] == "path" or f.get("origin") == "previous_response" for _, f in g["fields"])
+            inputs[prop] = {"field": f0["field"], "location": f0["location"], "label": f0.get("label") or "", "targets": g["targets"],
+                            "sample": f0.get("sample"), "values": f0.get("values"), "options": (sel or {}).get("options"),
                             "control": (sel or f0).get("control"),
-                            "requerido": (always and effect == "write") or (key_like and always)}
-        required = sorted(p for p, v in inputs.items() if v["requerido"])
+                            "required": (always and effect == "write") or (key_like and always)}
+        required = sorted(p for p, v in inputs.items() if v["required"])
         cap = re.sub(r"[^a-z0-9_.]", "_", f"{slug(name.split()[-1] if name.split() else 'portal', 40)}.{effect}")
         caps.append(cap)
         schema = {"type": "object", "properties": props, "additionalProperties": False}
@@ -140,46 +143,49 @@ def build(mapping):
             "inputSchema": schema,
             "outputSchema": {"type": "object", "properties": {}, "additionalProperties": True},
         }
-        replay[opname] = {"accion": name, "effect": effect, "verbo": act["verbo"], "uso_pct": act.get("uso_pct"), "inputs": inputs,
-                          "pasos": [{**{k: s.get(k) for k in ("har_index", "method", "path_template", "content_type", "body_kind",
-                                                              "headers", "pagina", "campos", "status", "respuesta")},
-                                     "url": s.get("url_grabada") or s["url"]} for s in steps]}
-    # formularios de escritura que el explorador vio pero no envió (modo seguro): también son operations write
-    for f in mapping.get("formularios_sin_ejecutar") or []:
-        label = (f.get("submits") or [f.get("id") or "enviar"])[0]
-        opname = slug(f"{label} {urlsplit(f['action']).path}")
+        replay[opname] = {"action_id": opname, "action": name, "effect": effect, "verb": act["verb"], "usage_pct": act.get("usage_pct"), "inputs": inputs,
+                          "steps": [{**{k: s.get(k) for k in ("har_index", "method", "path_template", "content_type", "body_kind",
+                                                              "headers", "page", "fields", "status", "response")},
+                                     "url": s.get("recorded_url") or s["url"]} for s in steps]}
+    # write forms the explorer saw but did not submit (safe mode): they are write operations too
+    for f in mapping.get("unexecuted_forms") or []:
+        label = (f.get("submits") or [f.get("id") or "submit"])[0]
+        opname = f.get("action_id") or U.form_action_id(site, f)
         if opname in ops:
             continue
         props, inputs = {}, {}
         for fld in f["fields"]:
             if fld["name"] and fld["type"] not in ("submit", "button", "image", "reset", "password", "file"):
-                p = slug(fld.get("label") or "", 40) or clean_field(fld["name"])
+                p = (slug(fld["label"], 40) if fld.get("label") else "") or clean_field(fld["name"])
+                while p in props:   # two fields with the same label
+                    p += "_2"
                 props[p] = {"type": "string"}
-                inputs[p] = {"campo": fld["name"], "donde": "form", "label": fld.get("label") or "", "targets": [], "muestra": None}
+                inputs[p] = {"field": fld["name"], "location": "form", "label": fld.get("label") or "", "targets": [], "sample": None}
         cap = re.sub(r"[^a-z0-9_.]", "_", f"{slug(label, 40)}.write")
         caps.append(cap)
         ops[opname] = {"args": ["run", "--site", sid, "--op", opname], "stdin": "json", "effect": "write", "capability": cap,
                        "inputSchema": {"type": "object", "properties": props, "additionalProperties": False},
                        "outputSchema": {"type": "object", "properties": {}, "additionalProperties": True}}
-        replay[opname] = {"accion": f"{label} ({f.get('page_title')})", "effect": "write", "verbo": "write", "sin_verificar": True,
-                          "formulario": {"pagina": f["page"], "method": f["method"], "action": f["action"], "boton": label},
-                          "inputs": inputs, "pasos": []}
+        replay[opname] = {"action_id": opname, "action": f"{label} ({f.get('page_title')})", "effect": "write", "verb": "write", "unverified": True,
+                          "form": {"page": f["page"], "method": f["method"], "action": f["action"], "button": label},
+                          "inputs": inputs, "steps": []}
     if not ops:
-        raise SystemExit("El mapping no tiene acciones de negocio para convertir en operations.")
+        raise SystemExit("The mapping has no business actions to turn into operations.")
     reads = [k for k, v in ops.items() if v["effect"] == "read" and not v["inputSchema"].get("required")]
-    if not reads:  # el probe debe ser un read sin inputs obligatorios: uno mínimo que solo valida la sesión
-        ops["verificar_sesion"] = {"args": ["run", "--site", sid, "--op", "verificar_sesion"], "stdin": "json", "effect": "read",
+    if not reads:  # the probe must be a read with no required inputs: a minimal one that only checks the session
+        probe_id = f"{U.site_key(site)}__read_session"
+        ops[probe_id] = {"args": ["run", "--site", sid, "--op", probe_id], "stdin": "json", "effect": "read",
                                    "capability": "session.read",
                                    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
                                    "outputSchema": {"type": "object", "properties": {}, "additionalProperties": True}}
-        replay["verificar_sesion"] = {"accion": "verificar sesión", "effect": "read", "verbo": "read", "inputs": {}, "pasos": []}
+        replay[probe_id] = {"action_id": probe_id, "action": "check session", "effect": "read", "verb": "read", "inputs": {}, "steps": []}
         caps.append("session.read")
-        reads = ["verificar_sesion"]
-    def descarga(k):   # el probe no debería bajar archivos
-        pasos = replay[k].get("pasos") or []
-        mime = ((pasos[-1].get("respuesta") or {}).get("mime") or "") if pasos else ""
+        reads = [probe_id]
+    def downloads(k):   # the probe should not download files
+        op_steps = replay[k].get("steps") or []
+        mime = ((op_steps[-1].get("response") or {}).get("mime") or "") if op_steps else ""
         return bool(re.search(r"pdf|excel|spreadsheet|csv|octet-stream|zip|msword", mime))
-    probe_op = min(reads, key=lambda k: (descarga(k), len(ops[k]["inputSchema"]["properties"]), -(replay[k].get("uso_pct") or 0)))
+    probe_op = min(reads, key=lambda k: (downloads(k), len(ops[k]["inputSchema"]["properties"]), -(replay[k].get("usage_pct") or 0)))
     env = "DADI_" + re.sub(r"[^A-Z0-9]", "_", host.split(".")[0].upper())[:40] + "_SECRET"
     if not re.match(r"^[A-Z]", env[5:]):
         env = "DADI_PORTAL_SECRET"
@@ -187,17 +193,17 @@ def build(mapping):
         "version": 2,
         "id": sid,
         "revision": date.today().isoformat(),
-        "name": f"{site} (legacy, mapeado por DADI)",
+        "name": f"{site} (legacy, mapped by DADI)",
         "category": "Legacy",
         "svg": SVG,
         "source": {"docsUrl": origin_https, "sourceUrl": origin_https,
-                   "version": f"Mapeado por DADI desde network requests, {date.today().isoformat()}, decidido por {mapping.get('decided_by')}"},
+                   "version": f"Mapped by DADI from network requests, {date.today().isoformat()}, decided by {mapping.get('decided_by')}"},
         "origins": [origin_https],
         "auth": {"type": "bearer", "vaultRef": f"{sid[:100]}.login"},
         "transport": {"kind": "cli", "command": "dadi-run", "credentialEnv": env},
-        "setup": {"label": f"Usuario y clave de {site} (formato usuario:clave)"[:100], "guideUrl": origin_https,
+        "setup": {"label": f"User and password for {site} (format user:password)"[:100], "guideUrl": origin_https,
                   "permissions": [f"{v['effect']}: {k}" for k, v in list(ops.items())[:50]]},
-        "probe": {"operation": probe_op, "input": {}, "cost": "Gratis: inicia sesión en el portal y hace una consulta de solo lectura"},
+        "probe": {"operation": probe_op, "input": {}, "cost": "Free: logs in to the portal and runs one read-only query"},
         "capabilities": sorted(set(caps)),
         "operations": ops,
     }

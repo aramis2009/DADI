@@ -1,3 +1,5 @@
+# Toy single-page portal over a JSON API (Bearer token + X-CSRF-Token), with polling, i18n and tracking noise.
+# python3 portal_legacy.py  ->  http://127.0.0.1:8765/   (any user/password)
 import json, http.server, uuid
 orders={}
 PAGE=b"""<html><body><h1>Portal Legacy</h1>

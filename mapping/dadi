@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
-# DADI: del link de un sitio legacy al mapa de acciones de negocio.
-#   ./dadi map <url> [--tarea "texto" | --tarea-file archivo] [--acciones "a,b,c"]
+# DADI: from the link of a legacy site to its map of business actions.
+#   ./dadi map <url> [--task "text" | --task-file file] [--actions "a,b,c"]
 #                    [--max-pages=20] [--login-url=URL] [--allow-writes] [--headed] [--out=dir]
 # Login: export DADI_USER=... DADI_PASS=...   Jev: export OPENROUTER_API_KEY=...
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-[ "${1:-}" = "map" ] || { sed -n '2,6p' "$0"; exit 1; }
-shift; URL="${1:?falta la url}"; shift
+[ "${1:-}" = "map" ] || { sed -n '2,5p' "$0"; exit 1; }
+shift; URL="${1:?missing url}"; shift
 OUT="runs/$(echo "$URL" | sed -E 's#https?://##; s#[^A-Za-z0-9]+#_#g' | cut -c1-40)_$(date +%H%M%S)"
 EXPLORE=(); MAPPER=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    --tarea) MAPPER+=(--task "$2"); shift 2;;
-    --tarea-file) MAPPER+=(--task-file "$2"); shift 2;;
-    --acciones) MAPPER+=(--actions "$2"); shift 2;;
+    --task|--tarea) MAPPER+=(--task "$2"); shift 2;;            # --tarea/--tarea-file/--acciones: old Spanish aliases
+    --task-file|--tarea-file) MAPPER+=(--task-file "$2"); shift 2;;
+    --actions|--acciones) MAPPER+=(--actions "$2"); shift 2;;
     --out=*) OUT="${1#--out=}"; shift;;
     *) EXPLORE+=("$1"); shift;;
   esac
 done
 NODE_PATH="$DIR/node_modules:${NODE_PATH:-$(npm root -g 2>/dev/null)}" node "$DIR/explore.js" "$URL" "$OUT" ${EXPLORE[@]+"${EXPLORE[@]}"}
-[ -n "${OPENROUTER_API_KEY:-}" ] || echo "(sin OPENROUTER_API_KEY: el mapping corre solo con reglas universales)"
+[ -n "${OPENROUTER_API_KEY:-}" ] || echo "(no OPENROUTER_API_KEY: the mapping runs on universal rules only)"
 python3 -I "$DIR/mapper.py" "$OUT" ${MAPPER[@]+"${MAPPER[@]}"}
 node "$DIR/validator/check.mjs" "$OUT/integration_definition.json" || true
-echo "Resultados en $OUT: integration_definition.json, replay.json, mapping.json, report.md, forms.json, network.har"
+echo "Results in $OUT: integration_definition.json, replay.json, mapping.json, report.md, forms.json, network.har"

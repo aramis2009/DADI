@@ -1,17 +1,18 @@
-# Dataset: jornada de un operador en un portal legacy
+# Dataset: an operator's workday on a legacy portal
 
-- `jornada_operador.har`: lo **crudo**. HAR 1.2 como lo exporta Chrome DevTools, 131 requests en orden cronológico. Sin etiquetas.
-- `etiquetas.json`: ground truth por request (`index` = posición en `log.entries`): `critical`, `role` (business_write, business_read, auth, navigation, ui_support, noise) y `business_action`. 26 críticas: 18 de negocio, 3 de auth y 5 GET de páginas que hacen falta porque entregan el `__VIEWSTATE` del POST siguiente.
-- `tarea_operador.md`: el trabajo de la persona y la lista de acciones de negocio.
-- `generar_dataset.py`: regenera todo (seed fija). Los datos son ficticios.
+- `operator_workday.har`: the **raw** capture. HAR 1.2 as Chrome DevTools exports it, 131 requests in chronological order. No labels.
+- `labels.json`: ground truth per request (`index` = position in `log.entries`): `critical`, `role` (business_write, business_read, auth, navigation, ui_support, noise) and `business_action`. 26 critical: 18 business, 3 auth and 5 page GETs that are needed because they provide the `__VIEWSTATE` of the next POST.
+- `task_operator.md`: the person's task and the list of business actions.
+- `generate_dataset.py`: regenerates everything (fixed seed). The data is fictitious; the portal UI is in Spanish, like a real Chilean portal.
+- `integration_definition.json`: what the mapper produces from this HAR with the baseline (no Jev).
 
-Trampas que tiene a propósito: todo POST va a la misma URL y solo cambia `__EVENTTARGET`; postbacks de combos y de timer que parecen escrituras; el modal de anulación es un POST que no anula nada; el "editar" son dos POST (modo edición y actualizar); export y PDF vienen como descarga.
+Traps it has on purpose: every POST goes to the same URL and only `__EVENTTARGET` changes; dropdown and timer postbacks that look like writes; the void modal is a POST that voids nothing; "edit" is two POSTs (edit mode and update); export and PDF come as downloads.
 
-Evaluar:
+Evaluate:
 ```bash
-mkdir cap && cp jornada_operador.har cap/network.har
-python3 ../mapper.py cap --site intranet.transportes-ejemplo.cl \
-  --actions "iniciar sesión,buscar orden de transporte,ver detalle de orden de transporte,buscar cliente por RUT,consultar tarifa,agregar ítem a la guía,editar ítem de la guía,eliminar ítem de la guía,adjuntar documento,crear guía de despacho,imprimir guía,cambiar estado de guía,buscar guía,ver detalle de guía,anular guía,exportar reporte de guías,cerrar sesión"
-python3 ../evaluar.py cap/decisiones_por_request.json etiquetas.json
+mkdir cap && cp operator_workday.har cap/network.har
+python3 ../mapper.py cap --site intranet.transportes-ejemplo.cl --task-file task_operator.md \
+  --actions "$(tail -1 task_operator.md)"
+python3 ../evaluate.py cap/decisions_per_request.json labels.json
 ```
-Línea base sin Jev (solo reglas universales): precisión 0.68, recall 0.96. Los errores son POST de interfaz que parecen escrituras: eso lo decide Jev.
+Baseline without Jev (universal rules only): precision 0.68, recall 1.00. The errors are interface POSTs that look like writes: that is what Jev decides.

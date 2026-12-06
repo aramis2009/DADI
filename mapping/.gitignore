@@ -3,4 +3,4 @@ runs/
 __pycache__/
 *.pyc
 sites/
-.sesiones/
+.sessions/

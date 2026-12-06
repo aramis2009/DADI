@@ -62,7 +62,7 @@ const [site] = loadCatalog(join(tmp, "catalog"));
 const [ver, captcha] = site.tools;
 const avisos: string[] = [];
 const opts = { onOpen: (m: string) => avisos.push(m) };
-const ok = (r: any) => assert.equal(r.pasos[0].json?.cliente, "Ana", JSON.stringify(r));
+const ok = (r: any) => assert.equal(r.steps[0].json?.cliente, "Ana", JSON.stringify(r));
 
 ok(await execute("u1", site, ver, {}, opts));
 assert.equal(hits.login, 1); assert.equal(avisos.length, 1);
@@ -83,12 +83,12 @@ assert.equal(hits.login, 2); assert.equal(avisos.length, 2);
 console.log("4. sesión caída del todo: volvió a abrir el login y retomó la acción");
 
 const c = await execute("u1", site, captcha, {}, opts) as any;
-assert.match(c.pasos[0].omitido, /captcha/);
+assert.match(c.steps[0].skipped, /captcha/);
 console.log("5. ruta con captcha por consulta: no se llama ni se intenta resolver");
 
 const db = readFileSync(join(process.env.DADI_DATA_DIR!, "db.json"), "utf8");
 assert.ok(!db.includes("firma") && !db.includes("r1") && db.includes("sessions"));
-assert.equal(manualSessionInfo("u1", site)?.estado, "guardada");
-assert.equal(manualSessionInfo("otro", site)?.estado.startsWith("sin sesión"), true);
+assert.equal(manualSessionInfo("u1", site)?.status, "saved");
+assert.equal(manualSessionInfo("otro", site)?.status.startsWith("no session"), true);
 console.log("6. la sesión queda cifrada en disco y asociada al usuario y al sitio");
 srv.close();

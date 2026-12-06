@@ -1,34 +1,34 @@
 {
  "total": 131,
- "criticas": 26,
- "acciones_de_negocio": [
-  "adjuntar documento",
-  "agregar ítem a la guía",
-  "anular guía",
-  "buscar cliente por RUT",
-  "buscar guía",
-  "buscar orden de transporte",
-  "cambiar estado de guía",
-  "cerrar sesión",
-  "consultar tarifa",
-  "crear guía de despacho",
-  "editar ítem de la guía",
-  "eliminar ítem de la guía",
-  "exportar reporte de guías",
-  "imprimir guía",
-  "iniciar sesión",
-  "ver detalle de guía",
-  "ver detalle de orden de transporte"
+ "critical": 26,
+ "business_actions": [
+  "add item to guide",
+  "attach document",
+  "change guide status",
+  "check rate",
+  "create dispatch guide",
+  "delete guide item",
+  "edit guide item",
+  "export guides report",
+  "log in",
+  "log out",
+  "print guide",
+  "search customer by RUT",
+  "search guide",
+  "search transport order",
+  "view guide detail",
+  "view transport order detail",
+  "void guide"
  ],
- "etiquetas": [
+ "labels": [
   {
    "index": 0,
    "method": "GET",
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Login.aspx",
    "critical": true,
    "role": "auth",
-   "business_action": "iniciar sesión",
-   "note": "Entrega el __VIEWSTATE que necesita el POST de login"
+   "business_action": "log in",
+   "note": "Provides the __VIEWSTATE the login POST needs"
   },
   {
    "index": 1,
@@ -116,7 +116,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Login.aspx",
    "critical": true,
    "role": "auth",
-   "business_action": "iniciar sesión"
+   "business_action": "log in"
   },
   {
    "index": 12,
@@ -125,7 +125,7 @@
    "critical": false,
    "role": "navigation",
    "business_action": null,
-   "note": "Portada después del login"
+   "note": "Home page after login"
   },
   {
    "index": 13,
@@ -182,7 +182,7 @@
    "critical": false,
    "role": "ui_support",
    "business_action": null,
-   "note": "Avisos internos del portal"
+   "note": "Portal internal notices"
   },
   {
    "index": 20,
@@ -198,8 +198,8 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/OT/BuscarOT.aspx",
    "critical": true,
    "role": "navigation",
-   "business_action": "buscar orden de transporte",
-   "note": "Formulario de búsqueda; entrega __VIEWSTATE"
+   "business_action": "search transport order",
+   "note": "Search form; provides __VIEWSTATE"
   },
   {
    "index": 22,
@@ -248,7 +248,7 @@
    "critical": false,
    "role": "ui_support",
    "business_action": null,
-   "note": "Postback de combo en cascada"
+   "note": "Cascading dropdown postback"
   },
   {
    "index": 28,
@@ -256,7 +256,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/OT/BuscarOT.aspx",
    "critical": true,
    "role": "business_read",
-   "business_action": "buscar orden de transporte"
+   "business_action": "search transport order"
   },
   {
    "index": 29,
@@ -296,7 +296,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/OT/DetalleOT.aspx?id=118734",
    "critical": true,
    "role": "business_read",
-   "business_action": "ver detalle de orden de transporte"
+   "business_action": "view transport order detail"
   },
   {
    "index": 34,
@@ -344,8 +344,8 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx?ot=118734",
    "critical": true,
    "role": "navigation",
-   "business_action": "crear guía de despacho",
-   "note": "Formulario; entrega __VIEWSTATE inicial"
+   "business_action": "create dispatch guide",
+   "note": "Form; provides the initial __VIEWSTATE"
   },
   {
    "index": 40,
@@ -409,7 +409,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Servicios/Clientes.asmx/BuscarPorRut",
    "critical": true,
    "role": "business_read",
-   "business_action": "buscar cliente por RUT"
+   "business_action": "search customer by RUT"
   },
   {
    "index": 48,
@@ -418,7 +418,7 @@
    "critical": false,
    "role": "ui_support",
    "business_action": null,
-   "note": "Combo en cascada región/comuna"
+   "note": "Cascading region/comuna dropdown"
   },
   {
    "index": 49,
@@ -427,7 +427,7 @@
    "critical": false,
    "role": "ui_support",
    "business_action": null,
-   "note": "Combo en cascada región/comuna"
+   "note": "Cascading region/comuna dropdown"
   },
   {
    "index": 50,
@@ -435,8 +435,8 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Handlers/Tarifas.ashx?origen=13101&destino=2101&peso=3250",
    "critical": true,
    "role": "business_read",
-   "business_action": "consultar tarifa",
-   "note": "Se usa para el valor de la guía"
+   "business_action": "check rate",
+   "note": "Used for the guide amount"
   },
   {
    "index": 51,
@@ -452,7 +452,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx?ot=118734",
    "critical": true,
    "role": "business_write",
-   "business_action": "agregar ítem a la guía"
+   "business_action": "add item to guide"
   },
   {
    "index": 53,
@@ -492,7 +492,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx?ot=118734",
    "critical": true,
    "role": "business_write",
-   "business_action": "agregar ítem a la guía"
+   "business_action": "add item to guide"
   },
   {
    "index": 58,
@@ -532,7 +532,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx?ot=118734",
    "critical": true,
    "role": "business_write",
-   "business_action": "agregar ítem a la guía"
+   "business_action": "add item to guide"
   },
   {
    "index": 63,
@@ -580,8 +580,8 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx?ot=118734",
    "critical": true,
    "role": "ui_support",
-   "business_action": "editar ítem de la guía",
-   "note": "Pone la fila en modo edición; sin él no se puede actualizar"
+   "business_action": "edit guide item",
+   "note": "Puts the row in edit mode; the update fails without it"
   },
   {
    "index": 69,
@@ -589,7 +589,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx?ot=118734",
    "critical": true,
    "role": "business_write",
-   "business_action": "editar ítem de la guía"
+   "business_action": "edit guide item"
   },
   {
    "index": 70,
@@ -629,7 +629,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx?ot=118734",
    "critical": true,
    "role": "business_write",
-   "business_action": "eliminar ítem de la guía"
+   "business_action": "delete guide item"
   },
   {
    "index": 75,
@@ -645,7 +645,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx?ot=118734",
    "critical": true,
    "role": "business_write",
-   "business_action": "adjuntar documento"
+   "business_action": "attach document"
   },
   {
    "index": 77,
@@ -685,7 +685,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/NuevaGuia.aspx?ot=118734",
    "critical": true,
    "role": "business_write",
-   "business_action": "crear guía de despacho"
+   "business_action": "create dispatch guide"
   },
   {
    "index": 82,
@@ -693,8 +693,8 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx?folio=884512&msg=creada",
    "critical": true,
    "role": "business_read",
-   "business_action": "ver detalle de guía",
-   "note": "Confirma el folio creado"
+   "business_action": "view guide detail",
+   "note": "Confirms the created folio"
   },
   {
    "index": 83,
@@ -750,7 +750,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Reportes/GuiaPDF.ashx?folio=884512",
    "critical": true,
    "role": "business_read",
-   "business_action": "imprimir guía"
+   "business_action": "print guide"
   },
   {
    "index": 90,
@@ -758,7 +758,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx?folio=884512&msg=creada",
    "critical": true,
    "role": "business_write",
-   "business_action": "cambiar estado de guía"
+   "business_action": "change guide status"
   },
   {
    "index": 91,
@@ -814,8 +814,8 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/BuscarGuia.aspx",
    "critical": true,
    "role": "navigation",
-   "business_action": "buscar guía",
-   "note": "Entrega __VIEWSTATE"
+   "business_action": "search guide",
+   "note": "Provides __VIEWSTATE"
   },
   {
    "index": 98,
@@ -863,7 +863,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/BuscarGuia.aspx",
    "critical": true,
    "role": "business_read",
-   "business_action": "buscar guía"
+   "business_action": "search guide"
   },
   {
    "index": 104,
@@ -871,7 +871,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx?folio=884377",
    "critical": true,
    "role": "business_read",
-   "business_action": "ver detalle de guía"
+   "business_action": "view guide detail"
   },
   {
    "index": 105,
@@ -911,8 +911,8 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx?folio=884377",
    "critical": false,
    "role": "ui_support",
-   "business_action": "anular guía",
-   "note": "Solo abre el modal"
+   "business_action": "void guide",
+   "note": "Only opens the modal"
   },
   {
    "index": 110,
@@ -920,7 +920,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Guias/DetalleGuia.aspx?folio=884377",
    "critical": true,
    "role": "business_write",
-   "business_action": "anular guía"
+   "business_action": "void guide"
   },
   {
    "index": 111,
@@ -968,8 +968,8 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Reportes/ReporteGuias.aspx",
    "critical": true,
    "role": "navigation",
-   "business_action": "exportar reporte de guías",
-   "note": "Entrega __VIEWSTATE"
+   "business_action": "export guides report",
+   "note": "Provides __VIEWSTATE"
   },
   {
    "index": 117,
@@ -1025,7 +1025,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Reportes/ReporteGuias.aspx",
    "critical": true,
    "role": "business_read",
-   "business_action": "exportar reporte de guías"
+   "business_action": "export guides report"
   },
   {
    "index": 124,
@@ -1041,7 +1041,7 @@
    "url": "https://intranet.transportes-ejemplo.cl/SGT/Logout.aspx",
    "critical": true,
    "role": "auth",
-   "business_action": "cerrar sesión"
+   "business_action": "log out"
   },
   {
    "index": 126,

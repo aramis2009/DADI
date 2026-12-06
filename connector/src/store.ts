@@ -1,6 +1,6 @@
-// Almacén simple en disco (JSON) para usuarios, tokens y credenciales de sitios.
-// Los tokens se guardan solo como SHA-256: el token en claro se muestra una sola vez.
-// Las credenciales de los sitios legacy se guardan cifradas con AES-256-GCM.
+// Simple on-disk store (JSON) for users, tokens and site credentials.
+// Tokens are stored only as SHA-256: the plaintext token is shown once.
+// Legacy site credentials are stored encrypted with AES-256-GCM.
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
@@ -42,7 +42,7 @@ export function issueToken(email: string): { token: string; user: User } {
   const norm = email.trim().toLowerCase();
   let user = db.users.find((u) => u.email === norm);
   if (user) {
-    user.tokenHash = sha256(token); // rotar: el token anterior deja de funcionar
+    user.tokenHash = sha256(token); // rotate: the previous token stops working
   } else {
     user = { id: "usr_" + randomBytes(8).toString("hex"), email: norm, tokenHash: sha256(token), createdAt: new Date().toISOString() };
     db.users.push(user);
@@ -77,7 +77,7 @@ export function getSiteCreds(userId: string, site: string): { user: string; pass
     d.setAuthTag(Buffer.from(e.tag, "hex"));
     return JSON.parse(Buffer.concat([d.update(Buffer.from(e.data, "hex")), d.final()]).toString("utf8"));
   }
-  // Respaldo para la demo: DADI_SITE_CREDS='{"127.0.0.1:8770":{"user":"demo","pass":"demo"}}'
+  // Demo fallback: DADI_SITE_CREDS='{"127.0.0.1:8770":{"user":"demo","pass":"demo"}}'
   try {
     const env = JSON.parse(process.env.DADI_SITE_CREDS || "{}");
     return env[site];
