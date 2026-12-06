@@ -11,7 +11,8 @@ const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 (async () => {
   const plan = JSON.parse(await readStdin());
   const browser = await chromium.launch({ headless: process.env.DADI_HEADED !== '1' });
-  const context = await browser.newContext({ ignoreHTTPSErrors: true, acceptDownloads: true, locale: 'es-CL' });
+  // Invalid certificates only with an explicit opt-in (DADI_INSECURE_TLS=1, e.g. a lab portal): the login sends credentials.
+  const context = await browser.newContext({ ignoreHTTPSErrors: process.env.DADI_INSECURE_TLS === '1', acceptDownloads: true, locale: 'es-CL' });
   const page = await context.newPage();
   page.on('dialog', d => d.accept().catch(() => {}));   // "Are you sure?" confirmations
   const trace = [];
@@ -41,6 +42,8 @@ const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
     if (plan.login) {
       const lg = plan.login;
       await page.goto(lg.page, { waitUntil: 'domcontentloaded' }); await settle();
+      const at = new URL(page.url()).origin;   // a redirect may land on another site: never give it the credentials
+      if (at !== new URL(plan.origin || lg.page).origin) throw new Error(`login page redirected to ${at}, not the mapped site; credentials not sent`);
       const pwd = lg.pass_field ? await find(lg.pass_field) : page.locator('input[type=password]').first();
       if (pwd && await pwd.count()) {
         const form = pwd.locator('xpath=ancestor::form[1]');
@@ -66,10 +69,10 @@ const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
         trace.push({ step: `${p.fetch.method} ${new URL(p.fetch.url).pathname} (fetch in the browser)`, status: r.status });
         continue;
       }
-      let lastField = null;
+      let lastField = null, missing = false;
       for (const [name, value] of Object.entries(p.fill || {})) {
         const el = await find(name);
-        if (!el) { trace.push({ step: `field ${name}`, error: 'not on the page' }); continue; }
+        if (!el) { trace.push({ step: `field ${name}`, error: 'not on the page' }); missing = true; continue; }
         lastField = el;
         const tag = await el.evaluate(e => e.tagName.toLowerCase());
         const type = await el.evaluate(e => (e.type || '').toLowerCase());
@@ -81,6 +84,7 @@ const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
           await el.fill(String(value));
         }
       }
+      if (missing) { trace.push({ step: 'submit', error: 'not sent: a field of the operation is not on the page' }); break; }
       const target = p.event ? await find(p.event) : p.click ? await find(p.click) : null;
       const isSelect = target ? await target.evaluate(e => e.tagName.toLowerCase() === 'select') : false;
       if (target && isSelect) {
